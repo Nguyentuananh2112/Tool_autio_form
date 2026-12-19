@@ -19,6 +19,7 @@ function releaseNotes(info: ElectronUpdateInfo): string[] {
   const lines = raw
     .replace(/<\/(p|li|h\d)>/gi, '\n')
     .replace(/<[^>]+>/g, '')
+    .replace(/\*\*/g, '')
     .split('\n')
     .map((line) => line.replace(/^[\s*#-]+/, '').trim())
     .filter(Boolean);

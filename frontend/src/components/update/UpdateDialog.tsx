@@ -17,7 +17,7 @@ export function UpdateDialog() {
   const info = updater.info;
   if (!info) return null;
 
-  const close = updater.snooze;
+  const close = updater.closeDialog;
   const sizeMb = Math.max(1, Math.round(info.sizeBytes / MB));
 
   if (updater.phase === 'ready') {
@@ -52,7 +52,7 @@ export function UpdateDialog() {
           <Button onClick={close}>Chạy nền</Button>
         ) : (
           <>
-            <Button onClick={close}>Để sau</Button>
+            <Button onClick={updater.snooze}>Để sau</Button>
             <Button variant="primary" onClick={() => void updater.download()}>Cập nhật ngay</Button>
           </>
         )

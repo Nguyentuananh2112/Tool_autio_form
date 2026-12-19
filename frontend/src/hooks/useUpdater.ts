@@ -10,12 +10,15 @@ const SNOOZE_KEY = 'autoform.update-snoozed';
 export interface Updater {
   supported: boolean;
   phase: UpdatePhase;
+  /** Người dùng đã bấm "Để sau" cho phiên bản này (chỉ ẩn banner nhắc, không ẩn trong Cài đặt — BUG-024). */
+  snoozed: boolean;
   info: UpdateInfo | null;
   progress: number;
   error: string | null;
   dialogOpen: boolean;
-  check: () => Promise<void>;
+  check: (options?: { manual?: boolean }) => Promise<void>;
   openDialog: () => void;
+  closeDialog: () => void;
   snooze: () => void;
   download: () => Promise<void>;
   installNow: () => Promise<void>;
@@ -29,14 +32,22 @@ export function useUpdater(autoCheck = true): Updater {
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [snoozedVersion, setSnoozedVersion] = useState<string | null>(() => localStorage.getItem(SNOOZE_KEY));
 
-  const check = useCallback(async () => {
+  const check = useCallback(async (options?: { manual?: boolean }) => {
     if (!bridge) return;
+    const manual = Boolean(options?.manual);
+    if (manual) {
+      localStorage.removeItem(SNOOZE_KEY);
+      setSnoozedVersion(null);
+    }
+    setError(null);
     setPhase('checking');
     try {
       const found = await bridge.check();
       setInfo(found);
       setPhase(found ? 'available' : 'idle');
+      if (manual && found) setDialogOpen(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không kiểm tra được bản cập nhật.');
       setPhase('error');
@@ -49,6 +60,7 @@ export function useUpdater(autoCheck = true): Updater {
 
   const download = useCallback(async () => {
     if (!bridge) return;
+    setError(null);
     setPhase('downloading');
     setProgress(0);
     try {
@@ -61,19 +73,24 @@ export function useUpdater(autoCheck = true): Updater {
     }
   }, [bridge]);
 
-  const snoozed = info !== null && localStorage.getItem(SNOOZE_KEY) === info.version;
+  const snoozed = info !== null && snoozedVersion === info.version;
 
   return {
     supported: Boolean(bridge),
-    phase: snoozed && phase === 'available' ? 'idle' : phase,
+    phase,
+    snoozed,
     info,
     progress,
     error,
     dialogOpen,
     check,
     openDialog: () => setDialogOpen(true),
+    closeDialog: () => setDialogOpen(false),
     snooze: () => {
-      if (info) localStorage.setItem(SNOOZE_KEY, info.version);
+      if (info) {
+        localStorage.setItem(SNOOZE_KEY, info.version);
+        setSnoozedVersion(info.version);
+      }
       setDialogOpen(false);
     },
     download,

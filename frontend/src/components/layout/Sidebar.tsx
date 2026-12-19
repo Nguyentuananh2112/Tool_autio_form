@@ -41,13 +41,16 @@ function NavItemLink({ item }: { item: NavItem }) {
 
 function UpdateNotice() {
   const updater = useUpdaterContext();
-  if (updater.phase !== 'available' || !updater.info) return null;
-  const title = `Có bản cập nhật ${updater.info.version}`;
+  if (!updater.info) return null;
+  if (updater.phase === 'available' && updater.snoozed) return null;
+  if (updater.phase !== 'available' && updater.phase !== 'ready') return null;
+  const isReady = updater.phase === 'ready';
+  const title = isReady ? `Sẵn sàng cài ${updater.info.version}` : `Có bản cập nhật ${updater.info.version}`;
   return (
     <>
       <div className="flex flex-col gap-2.5 rounded-xl bg-accent-soft p-3.5 md:hidden navfull:flex">
         <strong className="flex items-center gap-2 text-[13px]"><span aria-hidden className="size-2 rounded-full bg-accent" />{title}</strong>
-        <Button variant="primary" size="sm" onClick={updater.openDialog}>Cập nhật</Button>
+        <Button variant="primary" size="sm" onClick={updater.openDialog}>{isReady ? 'Cài đặt' : 'Cập nhật'}</Button>
       </div>
       <div className="hidden md:flex md:justify-center navfull:hidden">
         <Button variant="primary" size="sm" onClick={updater.openDialog} title={title} aria-label={title}>

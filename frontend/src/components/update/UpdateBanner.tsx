@@ -6,7 +6,7 @@ import { useUpdaterContext } from './UpdaterProvider';
 
 export function UpdateBanner() {
   const updater = useUpdaterContext();
-  if (updater.phase !== 'available' || !updater.info) return null;
+  if (updater.phase !== 'available' || updater.snoozed || !updater.info) return null;
   return (
     <section aria-label="Thông báo cập nhật" className="flex flex-wrap items-center gap-4 rounded-xl border border-accent-line bg-accent-soft px-5 py-4">
       <Download aria-hidden className="size-6 text-accent" />
