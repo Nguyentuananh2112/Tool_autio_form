@@ -16,6 +16,15 @@ contextBridge.exposeInMainWorld('autoformDesktop', {
   version: config.version,
   openPath: (target: string) => ipcRenderer.invoke('shell:open-path', target),
   focusWindow: () => ipcRenderer.invoke('window:focus'),
+  uiScale: {
+    get: () => ipcRenderer.invoke('ui-scale:get'),
+    set: (preference: 'auto' | number) => ipcRenderer.invoke('ui-scale:set', preference),
+    onChange: (callback: (state: unknown) => void) => {
+      const listener = (_event: IpcRendererEvent, state: unknown) => callback(state);
+      ipcRenderer.on('ui-scale:changed', listener);
+      return () => ipcRenderer.removeListener('ui-scale:changed', listener);
+    },
+  },
   updater: {
     check: () => ipcRenderer.invoke('updater:check'),
     download: async (onProgress: (percent: number) => void) => {

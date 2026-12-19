@@ -79,6 +79,9 @@
   --color-code-muted: var(--code-muted);
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* ISS-009: khai báo bằng rem để xếp đúng thứ tự với md/lg/xl (Tailwind không so được px với rem) */
+  --breakpoint-navfull: 68.75rem; /* 1100px: thanh bên hiện đủ chữ */
+  --breakpoint-wide: 90rem; /* 1440px: tab Tỷ lệ đủ 3 cột */
 }
 
 html,

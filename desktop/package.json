@@ -11,7 +11,8 @@
     "build": "tsc -p .",
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win --publish never",
-    "release": "npm run build && electron-builder --win --publish always"
+    "release": "npm run build && electron-builder --win --publish always",
+    "test": "tsc -p tsconfig.test.json && node --test .test-dist/tests/uiScaleMath.test.js"
   },
   "dependencies": {
     "electron-log": "5.4.4",

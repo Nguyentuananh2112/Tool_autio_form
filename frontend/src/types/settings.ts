@@ -38,11 +38,25 @@ export interface UpdateInfo {
   sizeBytes: number;
 }
 
+/** 'auto' = theo màn hình; số = hệ số người dùng tự chọn (VD 0.9 = 90%). Khớp desktop/src/uiScaleMath.ts. */
+export type UiScalePreference = 'auto' | number;
+
+export interface UiScaleState {
+  preference: UiScalePreference;
+  factor: number;
+  autoFactor: number;
+}
+
 /** Vỏ desktop gắn `window.autoformDesktop`; chạy trong trình duyệt thường thì không có. */
 export interface DesktopBridge {
   version: string;
   openPath?: (path: string) => Promise<void>;
   focusWindow?: () => Promise<void>;
+  uiScale?: {
+    get: () => Promise<UiScaleState>;
+    set: (preference: UiScalePreference) => Promise<UiScaleState>;
+    onChange: (callback: (state: UiScaleState) => void) => () => void;
+  };
   updater?: {
     check: () => Promise<UpdateInfo | null>;
     download: (onProgress: (percent: number) => void) => Promise<void>;

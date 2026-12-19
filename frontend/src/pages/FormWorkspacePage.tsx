@@ -33,7 +33,8 @@ function WorkspaceBody({ form }: { form: FormDetail }) {
       <WorkspaceHeader form={form} />
       <UnsupportedItemsAlert structure={form.structure} />
       <SourceTabs active={tab} onChange={(next) => setParams({ tab: next }, { replace: true })} counts={{ spss: config.groups.length }} />
-      <div className={tab === 'weights' ? 'grid items-start gap-5 lg:grid-cols-[230px_minmax(0,1fr)_320px]' : 'grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]'}>
+      {/* ISS-009: < 1440px danh sách trang nằm ngang phía trên để cột câu hỏi đủ rộng trên laptop */}
+      <div className={tab === 'weights' ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_280px] wide:grid-cols-[220px_minmax(0,1fr)_300px]' : 'grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_280px] wide:grid-cols-[minmax(0,1fr)_300px]'}>
         {tab === 'weights' && <PageRail structure={form.structure} readiness={readiness} />}
         <div className="flex min-w-0 flex-col gap-4">
           {tab === 'weights' && (

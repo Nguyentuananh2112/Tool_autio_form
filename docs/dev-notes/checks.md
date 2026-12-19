@@ -6,6 +6,7 @@
 - [ ] `wc -l app/*/*.py app/*/*/*.py`: không file nào > 400 dòng (SPEC-014)
 - [ ] Frontend (`frontend/`): `npx tsc --noEmit -p .`, `npx vitest run`, `npx vite build` đều sạch; không component nào > ~200 dòng
 - [ ] Đổi giao diện → chạy app thật và chụp màn hình (ISS-006), xem cả chế độ sáng và tối
+- [ ] Đổi bố cục → đo ở 1280×650 (laptop 14" Windows 150%) và 960×600 (cửa sổ nhỏ nhất): không thanh kéo/ô nhập nào bị co về 0, không cuộn ngang (BUG-022, ISS-009)
 - [ ] Không có file > ~400 dòng (Python) / > ~200 dòng (React component) mà không có lý do
 - [ ] Không commit `.env`, `.venv`, `node_modules`, dữ liệu thật của user
 - [ ] Đã ghi vấn đề mới vào `docs/dev-notes/`

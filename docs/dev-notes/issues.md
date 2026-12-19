@@ -46,3 +46,17 @@
   - Thương hiệu: sàn nghĩ đến đầu tiên (B4) trùng sàn chọn duy nhất (B5) chỉ 7/68; "Hiếm khi mua Tiki" nhưng chọn Tiki là sàn duy nhất (3).
   - Câu tự luận chọn ngẫu nhiên, không theo thái độ (VD "Đáng tin cậy, chuyên nghiệp" với điểm C10 TB 2,8).
 - **Đã xử lý:** bước Soát logic (màn 11–12, SPEC-020): AI đọc câu hỏi → sinh theo thái độ chung (Gaussian copula giữ tỷ lệ) → sửa tại chỗ câu mâu thuẫn → bắt buộc xác nhận trước khi chạy. Số đo sau sửa: xem checks.md 2026-11-03.
+
+### [ISS-009] Giao diện quá to trên laptop 12–16" so với màn 27" — 2026-12-19 — FIXED (chờ người dùng thử bản dev)
+- **Phát hiện bởi:** người dùng.
+- **Nguyên nhân gốc:**
+  1. Windows mặc định phóng to 125–150% trên laptop (14" FHD = 150%) và Electron làm theo → cửa sổ chỉ còn ~1280×650 điểm ảnh CSS, trong khi màn 27" 100% có ~2560×1350. Cùng một chữ 15px chiếm tỷ lệ màn hình gấp ~2 lần.
+  2. Giao diện thiết kế cho khung 1440×900 với cỡ chữ/khoảng cách cố định bằng px (113 chỗ `text-[..px]`, thanh bên 248px, đệm `lg:px-10`, 2 cột phụ 230px + 320px) → không co lại khi màn nhỏ.
+  3. `desktop/src/window.ts` mở cửa sổ cố định 1440×900, lớn hơn vùng làm việc của laptop 1280×~690 → mép dưới/phải cửa sổ có thể tràn khỏi màn hình.
+- **Cách xử lý (người dùng duyệt cả 5 phần A–E, 2026-12-19):**
+  - Zoom "Tự động" ở vỏ desktop (`desktop/src/uiScale.ts`, công thức thuần `uiScaleMath.ts` + test `node --test`): `clamp(min(rộng/1440, cao/800), 0.8, 1)` theo vùng làm việc của màn hình đang chứa cửa sổ; tính lại khi kéo sang màn khác / đổi độ phân giải. Laptop 14" 150% → 0,86; 13" 1366 → 0,91; 15" 125% và màn lớn → 1 (không phóng to thêm).
+  - Cài đặt → Giao diện → **Cỡ giao diện**: Tự động · Nhỏ 85% · Vừa 100% · Lớn 115%; Ctrl + / Ctrl − (bước 5%, 70–150%), Ctrl 0 về Tự động, Ctrl + lăn chuột. Lưu ở `<userData>/ui-scale.json` (vỏ desktop chặn phím zoom mặc định của Chromium để lựa chọn được lưu & đồng bộ với Cài đặt).
+  - Cửa sổ mở theo vùng làm việc thật (`window.ts`); màn nhỏ hơn 1440×900 → mở toàn màn hình; cỡ tối thiểu 960×600.
+  - Bố cục: thanh bên 224px, 768–1100px chỉ icon (72px, có tooltip); tab Tỷ lệ < 1440px: danh sách trang thành dải ngang phía trên, "Thiết lập chạy" 280px (≥ 1440px: 3 cột 220/1fr/300).
+- **Bẫy đã gặp:** breakpoint tuỳ ý bằng px (`min-[1440px]:`) bị Tailwind 4 xếp SAI thứ tự so với `md`/`lg` (rem) → class lớn bị class nhỏ đè. Đã khai báo `--breakpoint-navfull: 68.75rem` và `--breakpoint-wide: 90rem` trong `@theme` và dùng `navfull:` / `wide:`.
+- **Bài học:** Luôn khai báo breakpoint mới bằng rem trong `@theme`, không dùng `min-[..px]`. Mọi thay đổi bố cục phải đo ở 1280×650 (laptop 14" 150%) và 960×600 (cửa sổ nhỏ nhất).
