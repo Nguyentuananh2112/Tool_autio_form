@@ -3,6 +3,11 @@
 Mỗi bản phát hành cần một mục `## [X.Y.Z]` ở đây — nội dung mục này hiện trong hộp thoại "Có phiên bản mới" của app.
 Viết bằng lời thường cho người dùng, mỗi dòng một thay đổi.
 
+## [0.1.4] - 2026-12-19
+
+- Sửa lỗi tự cập nhật: sau khi bấm "Để sau" hoặc đóng hộp thoại có bản mới, mục Cài đặt vẫn luôn hiển thị bản cập nhật và nút "Kiểm tra cập nhật ngay" mở lại ngay hộp thoại thay vì báo nhầm "đang dùng phiên bản mới nhất".
+- Bao gồm toàn bộ nâng cấp mới nhất từ bản 0.1.3: Cấu hình nhanh từ Google Sheet / Excel / CSV hoặc AI (3 mức dữ liệu, gợi ý nhóm SPSS, khóa câu nhạy cảm, ví dụ câu tự luận bám bối cảnh thật), tối ưu toàn diện cho laptop 12–16 inch kèm chế độ tối mới, bổ sung 2 key Gemini chính tự hồi phục, và sửa lỗi trình duyệt dự phòng trên form nhiều trang.
+
 ## [0.1.3] - 2026-12-19
 
 - **Cấu hình nhanh từ Google Sheet / Excel / CSV hoặc AI:** tự động đọc dữ liệu khảo sát có sẵn (cả 3 trường hợp: bảng trống chưa có người điền, ít người điền cần làm mượt tỷ lệ, hoặc đã đủ dữ liệu để phân tích trực tiếp trong vài giây không tốn lượt AI), tự gợi ý nhóm SPSS và khóa các câu hỏi định danh nhạy cảm để bạn tự chọn an toàn.
