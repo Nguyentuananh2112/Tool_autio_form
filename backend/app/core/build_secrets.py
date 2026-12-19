@@ -26,8 +26,17 @@ def decode(blob: str) -> str | None:
     return value or None
 
 
+def embedded_primary_keys() -> tuple[str | None, str | None]:
+    """(key chính 1, key chính 2) nhúng lúc build. Bản chạy từ mã nguồn → (None, None)."""
+    try:
+        from app.core import _build_secrets  # type: ignore[attr-defined]
+    except ImportError:
+        return None, None
+    return decode(getattr(_build_secrets, "PRIMARY_1", "")), decode(getattr(_build_secrets, "PRIMARY_2", ""))
+
+
 def embedded_keys() -> tuple[str | None, str | None]:
-    """(key chung, key dự phòng). Bản chạy từ mã nguồn không có file sinh → (None, None)."""
+    """(key chung hiện tại, key dự phòng). Bản chạy từ mã nguồn không có file sinh → (None, None)."""
     try:
         from app.core import _build_secrets  # type: ignore[attr-defined]
     except ImportError:

@@ -68,11 +68,24 @@ async def fill_ratings(page: Any, structure: ParsedFormStructure, response: Gene
 
 
 async def is_confirmation(page: Any) -> bool:
-    """Đã gửi xong: trang xác nhận không còn ô ẩn fbzx (cùng dấu hiệu với gửi trực tiếp — BUG-007).
-
-    KHÔNG dựa vào URL: form nhiều trang đổi sang /formResponse ngay khi bấm "Tiếp" ở trang 1 (BUG-018).
+    """Đã gửi xong: trang đã tải xong hoàn toàn, URL ở /formResponse, có nội dung hiển thị,
+    và không còn ô ẩn fbzx / pageHistory hay nút Tiếp/Gửi của biểu mẫu (BUG-007, BUG-018, BUG-023).
     """
-    return "/formResponse" in page.url and await page.locator('input[name="fbzx"]').count() == 0
+    if "/formResponse" not in page.url:
+        return False
+    try:
+        if await page.evaluate("() => document.readyState") != "complete":
+            return False
+        if await page.locator('input[name="fbzx"]').count() > 0:
+            return False
+        if await page.locator('input[name="pageHistory"]').count() > 0:
+            return False
+        body_text = (await page.locator("body").inner_text()).strip()
+        if not body_text:
+            return False
+        return await find_button(page, FormButton.SUBMIT) is None and await find_button(page, FormButton.NEXT) is None
+    except Exception:  # noqa: BLE001 — DOM vừa bị hủy do chuyển trang đang diễn ra → chưa phải xác nhận
+        return False
 
 
 async def page_history(page: Any) -> str | None:

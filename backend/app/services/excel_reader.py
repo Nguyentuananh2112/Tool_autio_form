@@ -66,15 +66,23 @@ def _read_csv(content: bytes) -> pd.DataFrame:
     raise ExcelReadError(f"Không nhận ra bảng mã của file CSV: {last_error}")
 
 
-def _clean(frame: pd.DataFrame) -> pd.DataFrame:
-    frame = frame.dropna(how="all").dropna(axis=1, how="all")
+def _clean(frame: pd.DataFrame, *, allow_empty: bool = False) -> pd.DataFrame:
+    frame = frame.dropna(how="all")
+    if not frame.empty:
+        frame = frame.dropna(axis=1, how="all")
     frame.columns = [str(column).strip() for column in frame.columns]
     frame = frame.loc[:, [not column.startswith("Unnamed:") for column in frame.columns]]
+    if frame.empty and not allow_empty:
+        return frame.iloc[0:0]
     return frame.reset_index(drop=True)
 
 
-def read_table(content: bytes, filename: str, *, sheet: str | int = 0) -> pd.DataFrame:
+def read_table(
+    content: bytes, filename: str, *, sheet: str | int = 0, allow_empty: bool = False
+) -> pd.DataFrame:
     if not content:
+        if allow_empty:
+            return pd.DataFrame()
         raise ExcelReadError("File rỗng.")
     if len(content) > MAX_FILE_BYTES:
         raise ExcelReadError("File quá lớn (tối đa 20 MB).")
@@ -86,14 +94,19 @@ def read_table(content: bytes, filename: str, *, sheet: str | int = 0) -> pd.Dat
         except (ValueError, KeyError, InvalidFileException, zipfile.BadZipFile, OSError) as exc:
             raise ExcelReadError(f"Không đọc được file Excel: {exc}") from exc
     elif suffix == ".csv":
-        frame = _read_csv(content)
+        try:
+            frame = _read_csv(content)
+        except ExcelReadError:
+            if allow_empty and not content.strip():
+                return pd.DataFrame()
+            raise
     elif suffix == ".xls":
         raise ExcelReadError("Định dạng .xls cũ chưa được hỗ trợ. Hãy lưu lại thành .xlsx hoặc .csv.")
     else:
         raise ExcelReadError("Chỉ hỗ trợ file .xlsx hoặc .csv.")
 
-    frame = _clean(frame)
-    if frame.empty:
+    frame = _clean(frame, allow_empty=allow_empty)
+    if frame.empty and not allow_empty:
         raise ExcelReadError("File không có dòng dữ liệu nào.")
     if len(frame) > MAX_ROWS:
         raise ExcelReadError(f"File có {len(frame)} dòng, vượt giới hạn {MAX_ROWS} dòng.")

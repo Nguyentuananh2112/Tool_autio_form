@@ -72,7 +72,7 @@ function LogicBody({ form }: { form: FormDetail }) {
       {!draft && busy && <Spinner label={phase === 'analyzing' ? 'AI đang đọc toàn bộ câu hỏi… (có thể mất 1–2 phút)' : 'Đang mở…'} />}
 
       <ErrorAlert error={actions.error} />
-      <footer className="flex flex-wrap items-center justify-end gap-2 pt-1" data-tour="logic-confirm">
+      <footer className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6 wide:-mx-10 wide:px-10" data-tour="logic-confirm">
         <span className="mr-auto text-[13px] text-muted">
           {draft?.source === 'DEMO' ? 'Form tập dùng: bản đồ dựng sẵn, không cần AI.'
             : draft?.model ? `Đọc bởi ${draft.model}${draft.analyzed_at ? ` · ${formatDateTime(draft.analyzed_at)}` : ''} · đã lưu, lần sau không đọc lại` : ''}

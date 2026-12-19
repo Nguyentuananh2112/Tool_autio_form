@@ -4,6 +4,7 @@ Không ra mạng: mọi request tới docs.google.com bị chặn và trả về
 Chromium (VD CI) thì bỏ qua.
 """
 
+import asyncio
 import unicodedata
 from typing import Any
 
@@ -69,7 +70,12 @@ def _response() -> GeneratedResponse:
     return GeneratedResponse(sequence_number=1, answers={"77": Answer(values=["4"]), "88": Answer(values=["B"])}, page_history=[0, 1])
 
 
-async def _submit(pages: dict[str, str]) -> tuple[Any, list[str]]:
+async def _submit(
+    pages: dict[str, str],
+    *,
+    delays: dict[str, float] | None = None,
+    statuses: dict[str, int] | None = None,
+) -> tuple[Any, list[str]]:
     submitter = PlaywrightSubmitter(timeout_ms=5_000)
     try:
         await submitter.start()
@@ -85,7 +91,10 @@ async def _submit(pages: dict[str, str]) -> tuple[Any, list[str]]:
             url = route.request.url
             visited.append(url)
             key = next((k for k in pages if k in url), None)
-            await route.fulfill(status=200 if key else 404, content_type="text/html; charset=utf-8", body=pages.get(key, ""))
+            if key and delays and key in delays:
+                await asyncio.sleep(delays[key])
+            status = (statuses or {}).get(key, 200) if key else 404
+            await route.fulfill(status=status, content_type="text/html; charset=utf-8", body=pages.get(key, ""))
 
         await context.route("https://docs.google.com/**", handle)
         return context
@@ -121,3 +130,19 @@ async def test_url_formresponse_nhung_chua_gui_khong_tinh_thanh_cong() -> None:
     outcome, _ = await _submit(_pages(submit_fails=True))
     assert outcome.kind == OutcomeKind.VALIDATION
     assert "không xác nhận" in (outcome.error or "")
+
+
+async def test_chuyen_trang_cham_van_cho_tai_xong_va_gui_that() -> None:
+    """BUG-023: Google phản hồi POST /formResponse chậm hơn 500ms → không được báo thành công giả ở trang 1."""
+    outcome, visited = await _submit(_pages(), delays={"step=2": 0.9, "done=1": 0.7})
+    assert outcome.kind == OutcomeKind.SUCCESS, outcome.error
+    assert any("step=2" in url for url in visited)
+    assert visited[-1].endswith("done=1")
+
+
+async def test_trang_loi_http_500_khong_bi_hieu_nham_thanh_cong() -> None:
+    """BUG-023: trang lỗi không có fbzx (HTTP 500) phải báo lỗi SERVER chứ không báo SUCCESS."""
+    pages = _pages()
+    pages["done=1"] = "<html><body><p>Temporary Error</p></body></html>"
+    outcome, _ = await _submit(pages, statuses={"done=1": 500})
+    assert outcome.kind == OutcomeKind.SERVER and outcome.status_code == 500

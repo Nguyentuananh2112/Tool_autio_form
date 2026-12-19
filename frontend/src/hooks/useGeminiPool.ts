@@ -10,11 +10,22 @@ export function useGeminiPool() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
 
-  const generate = async (questionTitle: string, context: string, persona?: string): Promise<string[] | null> => {
+  const generate = async (
+    questionTitle: string,
+    context: string,
+    persona?: string,
+    referenceExamples?: string[],
+  ): Promise<string[] | null> => {
     setBusy(true);
     setError(null);
     try {
-      const result = await aiApi.generatePool({ question_title: questionTitle, survey_context: context, count: POOL_SIZE, persona });
+      const result = await aiApi.generatePool({
+        question_title: questionTitle,
+        survey_context: context,
+        count: POOL_SIZE,
+        persona,
+        reference_examples: referenceExamples?.length ? referenceExamples : undefined,
+      });
       return result.answers;
     } catch (err) {
       setError(toApiError(err));

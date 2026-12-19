@@ -1,12 +1,14 @@
 import { Button } from '@/components/ui/Button';
 import { PRESET_LABELS, type PresetKind } from '@/lib/presets';
 
-const KINDS: PresetKind[] = ['uniform', 'bell', 'agree'];
+const ORDINAL_KINDS: PresetKind[] = ['uniform', 'bell', 'agree'];
+const CATEGORICAL_KINDS: PresetKind[] = ['uniform', 'concentrated'];
 
-export function PresetButtons({ onPick }: { onPick: (kind: PresetKind) => void }) {
+export function PresetButtons({ onPick, ordinal = true }: { onPick: (kind: PresetKind) => void; ordinal?: boolean }) {
+  const kinds = ordinal ? ORDINAL_KINDS : CATEGORICAL_KINDS;
   return (
     <div className="flex flex-wrap gap-1.5" role="group" aria-label="Phân phối nhanh">
-      {KINDS.map((kind) => (
+      {kinds.map((kind) => (
         <Button key={kind} size="sm" onClick={() => onPick(kind)}>{PRESET_LABELS[kind]}</Button>
       ))}
     </div>

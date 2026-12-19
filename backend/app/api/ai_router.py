@@ -12,7 +12,11 @@ router = APIRouter(prefix="/ai", tags=["ai"])
 @router.post("/generate-pool", response_model=GeneratePoolResponse)
 async def generate_pool(payload: GeneratePoolRequest) -> GeneratePoolResponse:
     answers = await generate_answer_pool(
-        payload.question_title, payload.survey_context, payload.count, payload.persona,
+        payload.question_title,
+        payload.survey_context,
+        payload.count,
+        payload.persona,
+        reference_examples=payload.reference_examples,
         model=get_settings().GEMINI_MODEL,
     )
     return GeneratePoolResponse(answers=answers)

@@ -14,6 +14,7 @@ export interface GeneratePoolRequest {
   survey_context: string;
   count: number;
   persona?: string;
+  reference_examples?: string[];
 }
 
 export interface BrowserStatus {

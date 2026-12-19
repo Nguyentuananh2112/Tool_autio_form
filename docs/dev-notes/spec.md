@@ -117,7 +117,7 @@
 - **Lưu ý:** gói Google AI Pro (chat) KHÔNG kèm quota API; key phải tạo ở AI Studio.
 - **Cài đặt:** `services/logic/*` (ordering, attitude, checker, repair, plan, ai_reader, text_classifier, review, validation), `services/gemini_keys.py`, `services/gemini_call.py`, `api/logic_router.py`; giao diện `pages/LogicReviewPage.tsx`, `components/logic/*`, `hooks/useLogicReview.ts`.
 - **Lệch so với thiết kế:** lượt 3 SỬA TẠI CHỖ câu mâu thuẫn thay vì bỏ cả phản hồi (bỏ cả phản hồi làm lệch tỷ lệ — checks.md). Dữ liệu Excel là dữ liệu thật nên không bắt buộc soát.
-- **Key:** `GEMINI_SHARED_KEY` đã lưu vào GitHub Secrets (2026-11-03); `GEMINI_BACKUP_KEY` chưa có (tuỳ chọn).
+- **Key:** `GEMINI_SHARED_KEY` đã lưu vào GitHub Secrets (2026-11-03); `GEMINI_BACKUP_KEY` chưa có (tuỳ chọn). **Cập nhật 2026-12-19:** Mở rộng chuỗi ưu tiên hỗ trợ 2 key chính (`GEMINI_PRIMARY_KEY_1`, `GEMINI_PRIMARY_KEY_2`) đặt trước `GEMINI_SHARED_KEY` và `GEMINI_BACKUP_KEY`, kèm `KeyCooldownTracker` trong `gemini_keys.py` (tạm nghỉ tăng dần 60s → 5p → 15p → 30p khi bị 429 rồi tự quay lại dùng 2 key chính khi hồi quota; hết key sẵn sàng vẫn thăm dò lại key tạm nghỉ phòng hồi sớm).
 - **AI:** ~~mặc định `gemini-flash-latest`; quá tải (503) hoặc quá 45 giây → chuyển ngay `gemini-flash-lite-latest`~~ (đo thật: Flash quá tải trả 503 sau 10–100 giây, Lite trả lời ~8 giây với chất lượng đủ dùng). **Từ 2026-11-25:** model chính `gemini-3.5-flash-lite`, kế tiếp `gemini-3.5-flash`, các model cũ làm dự phòng — xem RISK-013.
 
 ### [SPEC-021] Thông báo kết thúc chiến dịch + Gửi lại phản hồi lỗi — 2026-11-09 — ĐÃ LÀM (màn 13 đã duyệt)
@@ -151,3 +151,32 @@
 - **Độ tương phản WCAG đã đo:** chữ/bề mặt 15,6 · chữ phụ/bề mặt 5,0 · chữ trên nút nhấn 12,5 · nhấn/bề mặt 11,5 · cảnh báo 9,6 · ổn 6,4 · lỗi 5,9 — đều đạt AA.
 - **Giữ nguyên:** màu chuỗi biểu đồ (`--series-*`, đã kiểm bằng dataviz validate_palette) và khung nhật ký LiveLog (luôn tối ở cả 2 chế độ).
 - **Sửa kèm:** quy tắc toàn cục `:focus-visible` (nằm ngoài layer của Tailwind) đè `outline-none` → khung hộp thoại nhận focus bằng code hiện viền nhấn dày. Nay loại trừ `[tabindex='-1']`; viền focus khi bấm Tab vẫn giữ.
+
+### [SPEC-025] Tự cấu hình nhanh từ Google Sheet / Excel / AI (màn 14) — 2026-12-19 — ĐÃ LÀM (đã duyệt thiết kế & kế hoạch)
+- **Bối cảnh:** Người dùng gặp form dài (30–60+ câu), tỷ lệ mặc định chia đều (VD Giới tính 34/33/33) và preset `Hình chuông` / `Nghiêng về cao` vô nghĩa với câu danh mục; kéo tay từng câu tốn nhiều công sức.
+- **Đã chốt với người dùng:**
+  1. **Điểm kích hoạt:** Hỏi nhanh ngay sau bước ① Phân tích Form thật (có nút Bỏ qua, không tự bật trên form mẫu/tour), đồng thời có banner/nút **Tự cấu hình nhanh** ở đầu bước ② Cấu hình kèm nút **Hoàn tác** 1 bước.
+  2. **Nhóm SPSS:** Tự phát hiện khối lưới ≥ 3 hàng cùng thang đo, hiện sẵn trong màn xem trước với ô tick chọn sẵn (user bỏ tick nếu chỉ muốn chỉnh % từng hàng).
+  3. **Câu tự luận:** Tuyệt đối không copy nguyên văn câu trả lời cũ từ Sheet vào `text_pool`; lọc PII (email/SĐT/URL) lấy tối đa 20 câu đại diện truyền vào `POST /ai/generate-pool` (`reference_examples`) làm bối cảnh/văn phong và đưa vào `seen` để chặn AI chép nguyên văn.
+  4. **3 trường hợp theo cỡ mẫu hiệu dụng $n_{\text{eff}}$ & tiết kiệm quota AI:**
+     - TH 1 (`EMPTY`, $n=0$ / không có Sheet): Gọi Gemini 1 lần sinh AI Prior thực tế cho cả form.
+     - TH 2 (`SMALL`, $1 \le n < 50$): Gọi Gemini 1 lần + trộn Bayesian (Dirichlet-Multinomial / Beta-Binomial); trả sẵn cả 3 mức `SMOOTH` / `BALANCED` / `STRICT` để đổi tức thì trên UI không gọi lại AI; giữ `std`/`alpha_target` SPSS ổn định tránh nhiễu mẫu nhỏ.
+     - TH 3 (`SUFFICIENT`, $n \ge 50$): **Chạy 100% trên máy (0 lượt AI)**; dùng từ khóa nhận diện câu nhạy cảm/theo dõi nguồn (VD "nhận form từ ai?", MSSV…) để không tự ghi đè nhầm; loại dòng `straight-liner` (≥ 6 hàng lưới cùng 1 điểm) khỏi ước lượng SD/Alpha; tự trích `other_text_pool` và `answer_rate` câu không bắt buộc.
+- **Cài đặt:**
+  - Backend: `schemas/advisor_schema.py`, `services/advisor/{sheet_fetcher,sheet_profiler,ai_advisor,weight_math,blender,service}.py`, `api/advisor_router.py` (`POST /forms/{id}/suggest-config`), `excel_reader.read_table(..., allow_empty=True)`, `gemini_service.py` (`reference_examples`). Chặn SSRF chỉ nhận `docs.google.com/spreadsheets`, giới hạn 15 MB, lỗi 401/403 trả `403 SHEET_PRIVATE` kèm hướng dẫn 2 cách (bật chia sẻ công khai hoặc chọn file Excel/CSV).
+  - Frontend: `types/advisor.ts`, `hooks/useConfigAdvisor.ts`, `components/workspace/advisor/{advisorApply,SourceInputStep,BlendPreviewCard,SuggestionReviewStep,AutoConfigDialog,AutoConfigBanner}.tsx`, `AdvisorSourceBadge.tsx`, `formConfigStore.ts` (`applyAdvisorConfig`/`undoAdvisorConfig`), `lib/presets.ts` (`isOrdinalQuestion`, preset `concentrated` cho câu danh mục, ẩn `Hình chuông`/`Nghiêng về cao` ở câu danh mục).
+- **Kiểm chứng:** 958+ backend tests pass (thêm 21 test mới cho advisor + sheet_fetcher + reference_examples), 66 frontend Vitest pass + `tsc` + `vite build` xanh; benchmark thật trên form 53 câu + Sheet 344 dòng: khớp 53/53, bắt đúng 1 câu theo dõi nguồn, tạo 4 nhóm SPSS (Alpha 0.79–0.83), loại 9 dòng straight-liner, 0 lượt AI.
+
+### [SPEC-026] Tối ưu trải nghiệm toàn app cho laptop 13–15 inch — 2026-12-19 — ĐÃ LÀM (đã duyệt kế hoạch 12 hạng mục)
+- **Bối cảnh:** Kiểm thử trực quan hành trình người mới trên laptop 15" (`1440×780`, Dark Mode) với form 53 câu cho thấy: hộp thoại dài (`1.067px`) khuất nút `Áp dụng`; đầu trang Cấu hình xếp 6 tầng đẩy câu #1 xuống `629px`; 2 nút `variant="dark"` đảo thành trắng chói át nút chính; nút `Tiếp: Soát logic` khuất dưới đáy cột phải; 4 cột song song làm hẹp dropdown; 20 hàng câu lưới SPSS kéo trang dài `22.916px`; câu `Cần bạn tự chọn` chưa đồng bộ vào `PageRail`/`ReadinessChecklist`; nút `Xác nhận & chạy` bước Soát logic nằm cuối trang dài.
+- **Cài đặt 12 hạng mục:**
+  1. `Dialog.tsx`: `max-h-[calc(100vh-2.5rem)]`, header & footer cố định, thân cuộn riêng → sửa đồng loạt cả 10 hộp thoại.
+  2. `WorkspaceHeader.tsx` & `AutoConfigBanner.tsx`: bỏ `variant="dark"` (thay `secondary`); gấp gọn thanh URL `Đổi link / Phân tích lại`; thu gọn banner đã áp còn 1 hàng.
+  3. `MissingConfigAlert.tsx`: nâng nút `Sinh N câu tự luận bằng Gemini` lên `variant="primary"`.
+  4. `DashboardPage.tsx`: ẩn nút `+ Tạo chiến dịch mới` góc phải khi chưa có form nào để tập trung vào ô dán link.
+  5. `SourceInputStep.tsx` & `SuggestionReviewStep.tsx` & `InfoHint.tsx`: gấp ô mô tả đối tượng khi ở chế độ Sheet, rút gọn tên nhóm SPSS 1 dòng, thêm nút `?` giải thích tùy chọn 1% (hỗ trợ `align`), viết gọn cảnh báo `straight-liner`.
+  6. `styles/index.css` (`--breakpoint-wide: 100rem` = 1600px): trên laptop 13–15" cột câu hỏi rộng ~820px (hết cắt chữ dropdown).
+  7. `RunSettingsPanel.tsx`: tách phần thông số cuộn riêng + ghim cố định cụm `Gửi thử` & **`Tiếp: Soát logic`** ở đáy cột phải.
+  8. `CollapsedSpssGridCard.tsx` + `QuestionFilterBar.tsx` + `QuestionList.tsx`: gom mỗi khối lưới thuộc Nhóm SPSS thành 1 thẻ gọn (có nút bung từng hàng) + lọc nhanh `Tất cả / Cần xử lý / Tự luận / Rẽ nhánh`.
+  9. `readiness.ts` + `PageRail.tsx` + `ReadinessChecklist.tsx` + `formConfigStore.ts`: đồng bộ `manualReviews` (câu `Cần bạn tự chọn`) vào thanh trang, checklist và bộ lọc `Cần xử lý`; tự tắt cờ cảnh báo ngay khi user chỉnh câu đó.
+  10. `LogicReviewPage.tsx`: ghim cố định `<footer>` chứa nút **`Xác nhận & chạy`** ở đáy màn hình.

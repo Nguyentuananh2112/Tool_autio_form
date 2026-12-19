@@ -53,6 +53,8 @@ jobs:
         working-directory: backend
         env:
           PYTHONIOENCODING: utf-8
+          GEMINI_PRIMARY_KEY_1: ${{ secrets.GEMINI_PRIMARY_KEY_1 }}
+          GEMINI_PRIMARY_KEY_2: ${{ secrets.GEMINI_PRIMARY_KEY_2 }}
           GEMINI_SHARED_KEY: ${{ secrets.GEMINI_SHARED_KEY }}
           GEMINI_BACKUP_KEY: ${{ secrets.GEMINI_BACKUP_KEY }}
         run: |

@@ -10,7 +10,8 @@ import { TextInput } from '@/components/ui/Field';
 import { KEY_SLOT_LABELS, KEY_STATE_LABELS } from '@/lib/logicLabels';
 import type { KeyAttempt, KeySlot } from '@/types/logic';
 
-const ORDER: KeySlot[] = ['USER', 'SHARED', 'BACKUP'];
+const ALL_SLOTS: KeySlot[] = ['USER', 'PRIMARY_1', 'PRIMARY_2', 'SHARED', 'BACKUP'];
+const LEGACY_SLOTS: KeySlot[] = ['USER', 'SHARED', 'BACKUP'];
 
 /** Màn 12: mọi key đều hết lượt → dán key riêng, lưu vào kho bảo mật Windows rồi chạy tiếp đúng chỗ dừng. */
 export function AiQuotaDialog({ keys, message, onClose, onSaved }: {
@@ -24,6 +25,9 @@ export function AiQuotaDialog({ keys, message, onClose, onSaved }: {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const states = new Map(keys.map((k) => [k.slot, k.state]));
+  const visibleSlots = keys.some((k) => k.slot === 'PRIMARY_1' || k.slot === 'PRIMARY_2')
+    ? ALL_SLOTS.filter((slot) => slot === 'USER' || (states.get(slot) && states.get(slot) !== 'MISSING'))
+    : LEGACY_SLOTS;
 
   const save = async () => {
     setSaving(true);
@@ -55,7 +59,7 @@ export function AiQuotaDialog({ keys, message, onClose, onSaved }: {
         <section aria-labelledby={`${inputId}-chain`} className="flex flex-col gap-2">
           <h3 id={`${inputId}-chain`} className="m-0 text-sm font-semibold">App đã thử lần lượt</h3>
           <ol className="m-0 flex list-none flex-col rounded-[10px] border border-line p-0">
-            {ORDER.map((slot, index) => {
+            {visibleSlots.map((slot, index) => {
               const state = KEY_STATE_LABELS[states.get(slot) ?? 'MISSING'];
               return (
                 <li key={slot} className="grid min-h-12 grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-2.5 border-line px-3.5 text-sm [&:not(:first-child)]:border-t">

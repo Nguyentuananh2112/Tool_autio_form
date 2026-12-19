@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Field, Select, TextArea } from '@/components/ui/Field';
 import { useGeminiPool, POOL_SIZE } from '@/hooks/useGeminiPool';
 import { useQuestionRule } from '@/hooks/useQuestionRule';
+import { useFormConfig } from '@/store/formConfigStore';
 import type { ParsedQuestion } from '@/types/form';
 
 import { AnswerPoolEditor } from '../weights/AnswerPoolEditor';
@@ -22,6 +23,8 @@ export function TextQuestionCard({ formId, formTitle, question, tourId }: {
   question: ParsedQuestion;
   tourId?: string;
 }) {
+  const config = useFormConfig(formId);
+  const referenceExamples = config.advisorMeta?.perQuestion[question.entry_id]?.referenceExamples;
   const { rule, update } = useQuestionRule(formId, question);
   const { busy, error, generate } = useGeminiPool();
   const contextId = useId();
@@ -32,7 +35,7 @@ export function TextQuestionCard({ formId, formTitle, question, tourId }: {
   const missing = question.is_required && pool.length === 0;
 
   const runGemini = async () => {
-    const answers = await generate(question.title, context, persona);
+    const answers = await generate(question.title, context, persona, referenceExamples);
     if (answers) update({ text_pool: answers, ai_context: context, ai_persona: persona });
   };
 
@@ -41,7 +44,14 @@ export function TextQuestionCard({ formId, formTitle, question, tourId }: {
       question={question}
       tourId={tourId}
       state={missing ? 'missing' : 'normal'}
-      badges={missing ? <Badge tone="warn">Thiếu câu trả lời mẫu</Badge> : pool.length > 0 && <Badge tone="ok">{pool.length} câu mẫu</Badge>}
+      badges={(
+        <>
+          {missing ? <Badge tone="warn">Thiếu câu trả lời mẫu</Badge> : pool.length > 0 && <Badge tone="ok">{pool.length} câu mẫu</Badge>}
+          {referenceExamples && referenceExamples.length > 0 && (
+            <Badge tone="accent">Kèm bối cảnh bảng ({referenceExamples.length} mẫu)</Badge>
+          )}
+        </>
+      )}
     >
       <div className="flex flex-wrap gap-3">
         <div className="min-w-[260px] flex-[2]">
@@ -49,7 +59,7 @@ export function TextQuestionCard({ formId, formTitle, question, tourId }: {
             <TextArea id={contextId} rows={2} spellCheck={false} value={context} onChange={(e) => setContext(e.target.value)} />
           </Field>
         </div>
-        <div className="min-w-[200px] flex-1">
+        <div className="min-w-[240px] flex-1">
           <Field label="Chân dung người trả lời" htmlFor={personaId}>
             <Select id={personaId} value={persona} onChange={(e) => setPersona(e.target.value)}>
               {PERSONAS.map((p) => <option key={p}>{p}</option>)}

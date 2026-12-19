@@ -35,7 +35,7 @@ class Settings(BaseSettings):
 
     # ------------------------------------------------------------------ App
     APP_NAME: str = "Auto-Form"
-    APP_VERSION: str = "0.1.2"
+    APP_VERSION: str = "0.1.3"
     ENVIRONMENT: Literal["development", "production"] = "development"
     DEBUG: bool = False
     API_V1_PREFIX: str = "/api/v1"
@@ -55,8 +55,12 @@ class Settings(BaseSettings):
     DB_ECHO: bool = False
 
     # --------------------------------------------------------------- Gemini
-    # Key thật được lưu trong kho bảo mật của Windows; biến này chỉ dùng khi phát triển
+    # Key thật được lưu trong kho bảo mật của Windows hoặc nhúng lúc build từ GitHub Secrets;
+    # các biến này chỉ dùng khi phát triển (trong backend/.env — đã gitignore).
+    GEMINI_PRIMARY_KEY_1: str | None = None
+    GEMINI_PRIMARY_KEY_2: str | None = None
     GEMINI_API_KEY: str | None = None
+    GEMINI_BACKUP_KEY: str | None = None
     # Model chính; quá tải / bị ngừng thì gemini_call tự đi tiếp MODEL_CHAIN (BUG-015, RISK-013).
     # Giữ trùng với gemini_call.PRIMARY_MODEL (test kiểm tra).
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"

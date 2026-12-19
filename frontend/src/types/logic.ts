@@ -102,7 +102,7 @@ export interface LogicReviewResult {
   ready: boolean;
 }
 
-export type KeySlot = 'USER' | 'SHARED' | 'BACKUP';
+export type KeySlot = 'USER' | 'PRIMARY_1' | 'PRIMARY_2' | 'SHARED' | 'BACKUP';
 export type KeyState = 'MISSING' | 'EXHAUSTED' | 'INVALID' | 'OK';
 
 export interface KeyAttempt {

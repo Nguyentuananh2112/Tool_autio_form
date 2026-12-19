@@ -17,7 +17,12 @@ async def read_settings() -> AppSettingsRead:
     app_settings = get_settings()
     keys = dict(await asyncio.to_thread(candidate_keys))
     user_key = bool(keys.get(KeySlot.USER))
-    shared_key = bool(keys.get(KeySlot.SHARED) or keys.get(KeySlot.BACKUP))
+    shared_key = bool(
+        keys.get(KeySlot.PRIMARY_1)
+        or keys.get(KeySlot.PRIMARY_2)
+        or keys.get(KeySlot.SHARED)
+        or keys.get(KeySlot.BACKUP)
+    )
     return AppSettingsRead(
         app_version=app_settings.APP_VERSION,
         data_dir=str(app_settings.DATA_DIR),

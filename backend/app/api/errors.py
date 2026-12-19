@@ -7,6 +7,7 @@ import logging
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
+from app.services.advisor.sheet_fetcher import InvalidSheetUrlError, SheetFetchError, SheetPrivateError
 from app.services.campaign_service import InvalidCampaignError, NotFoundError
 from app.services.excel_reader import ExcelReadError
 from app.services.form_errors import (
@@ -42,6 +43,8 @@ STATUS_BY_ERROR: tuple[tuple[type[Exception], int], ...] = (
     (FormFetchError, status.HTTP_502_BAD_GATEWAY),
     (FormParserError, status.HTTP_422_UNPROCESSABLE_CONTENT),
     (ExcelReadError, status.HTTP_400_BAD_REQUEST),
+    (InvalidSheetUrlError, status.HTTP_400_BAD_REQUEST),
+    (SheetFetchError, status.HTTP_502_BAD_GATEWAY),
     (AiUnreachableError, status.HTTP_503_SERVICE_UNAVAILABLE),
     (GeminiKeyMissingError, status.HTTP_400_BAD_REQUEST),
     (GeminiServiceError, status.HTTP_502_BAD_GATEWAY),
@@ -72,8 +75,15 @@ def register_error_handlers(app: FastAPI) -> None:
             content=_body(str(exc), code="AI_KEYS_UNAVAILABLE", keys=attempts),
         )
 
+    async def handle_private_sheet(_: Request, exc: Exception) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_403_FORBIDDEN,
+            content=_body(str(exc), code="SHEET_PRIVATE"),
+        )
+
     for error_type, _ in STATUS_BY_ERROR:
         app.add_exception_handler(error_type, handle_known)
+    app.add_exception_handler(SheetPrivateError, handle_private_sheet)
     app.add_exception_handler(AiKeysUnavailableError, handle_keys)
     app.add_exception_handler(InvalidCampaignError, handle_invalid)
     app.add_exception_handler(GeneratorConfigError, handle_invalid)

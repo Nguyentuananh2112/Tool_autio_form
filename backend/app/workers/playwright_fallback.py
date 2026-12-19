@@ -7,6 +7,7 @@ Google tự đi đúng nhánh, không cần tìm và click từng ô. KHÔNG dù
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 from urllib.parse import urlencode
@@ -27,7 +28,9 @@ from app.workers.submission_types import OutcomeKind, SubmitOutcome
 logger = logging.getLogger(__name__)
 
 DEFAULT_TIMEOUT_MS = 30_000
-PAGE_SETTLE_MS = 500  # Google chuyển trang bằng JavaScript, URL có thể không đổi
+NAV_START_TIMEOUT_S = 1.5  # JS trên trình duyệt phát POST chuyển trang trong < 200ms nếu không bị chặn lỗi nhập
+POST_LOAD_SETTLE_MS = 200  # Cho Google Wiz gắn listener nút/cảnh báo sau sự kiện load
+NO_NAV_SETTLE_MS = 300     # Chờ ngắn khi không chuyển trang để đọc [role="alert"] nếu có
 
 
 class FallbackUnavailableError(RuntimeError):
@@ -92,7 +95,9 @@ class PlaywrightSubmitter:
         page = await context.new_page()
         page.set_default_timeout(self._timeout_ms)
         try:
-            await page.goto(build_prefill_url(structure, response), wait_until="domcontentloaded")
+            initial = await page.goto(build_prefill_url(structure, response), wait_until="load")
+            if outcome := self._http_error_outcome(initial.status if initial else None):
+                return outcome
             for _ in range(structure.total_pages + 2):
                 if await is_confirmation(page):
                     return SubmitOutcome(OutcomeKind.SUCCESS, 200, EngineUsed.PLAYWRIGHT)
@@ -100,25 +105,29 @@ class PlaywrightSubmitter:
                 await fill_ratings(page, structure, response)
                 submit_button = await find_button(page, FormButton.SUBMIT)
                 if submit_button is not None:
-                    await submit_button.click()
-                    await self._settle(page)
-                    if await is_confirmation(page):
+                    nav_status = await self._click_and_wait(page, submit_button)
+                    if outcome := self._http_error_outcome(nav_status):
+                        return outcome
+                    if (nav_status is None or nav_status < 400) and await is_confirmation(page):
                         return SubmitOutcome(OutcomeKind.SUCCESS, 200, EngineUsed.PLAYWRIGHT)
                     error = await self._visible_error(page)
                     return SubmitOutcome(
-                        OutcomeKind.VALIDATION, 400, EngineUsed.PLAYWRIGHT,
+                        OutcomeKind.VALIDATION, nav_status or 400, EngineUsed.PLAYWRIGHT,
                         error=error or "Bấm Gửi nhưng Google không xác nhận đã nhận câu trả lời.",
                     )
                 next_button = await find_button(page, FormButton.NEXT)
                 if next_button is None:
                     break
                 before = await page_history(page)
-                await next_button.click()
-                await self._settle(page)
-                if await page_history(page) == before and not await is_confirmation(page):
+                nav_status = await self._click_and_wait(page, next_button)
+                if outcome := self._http_error_outcome(nav_status):
+                    return outcome
+                if await page_history(page) == before and not (
+                    (nav_status is None or nav_status < 400) and await is_confirmation(page)
+                ):
                     error = await self._visible_error(page)
                     return SubmitOutcome(
-                        OutcomeKind.VALIDATION, 400, EngineUsed.PLAYWRIGHT,
+                        OutcomeKind.VALIDATION, nav_status or 400, EngineUsed.PLAYWRIGHT,
                         error=error or "Bấm Tiếp nhưng form không sang trang sau.",
                     )
             error = await self._visible_error(page)
@@ -137,10 +146,96 @@ class PlaywrightSubmitter:
         finally:
             await context.close()
 
+    async def _click_and_wait(self, page: Any, button: Any) -> int | None:
+        """Bấm nút Tiếp/Gửi và chờ chuyển trang hoàn tất thực sự (BUG-023).
+
+        Google Forms chuyển trang bằng HTTP POST tới /formResponse. Đợi cố định 500ms sẽ rơi đúng
+        lúc trang mới đang tải dở (URL đã đổi, DOM rỗng → không thấy fbzx → báo thành công giả).
+        Phát hiện xem cú bấm có kích hoạt navigation request không:
+        - Không phát request (VD: Google chặn ngay bằng lỗi bắt buộc) → về nhanh sau ~1.5s.
+        - Có phát request → chờ tới khi main frame commit trang mới và đạt trạng thái `load`.
+        """
+        from playwright.async_api import Error as PlaywrightError
+        from playwright.async_api import TimeoutError as PlaywrightTimeoutError
+
+        nav_started = asyncio.Event()
+        nav_done = asyncio.Event()
+        nav_committed = False
+        nav_status: int | None = None
+        nav_failure: str | None = None
+        main_frame = page.main_frame
+
+        def _on_request(request: Any) -> None:
+            if request.is_navigation_request() and request.frame == main_frame:
+                nav_started.set()
+
+        def _on_response(response: Any) -> None:
+            nonlocal nav_status
+            if response.request.is_navigation_request() and response.request.frame == main_frame:
+                nav_status = response.status
+
+        def _on_navigated(frame: Any) -> None:
+            nonlocal nav_committed
+            if frame == main_frame:
+                nav_committed = True
+                nav_started.set()
+                nav_done.set()
+
+        def _on_failed(request: Any) -> None:
+            nonlocal nav_failure
+            if request.is_navigation_request() and request.frame == main_frame and not nav_committed:
+                nav_failure = request.failure or "Yêu cầu chuyển trang bị ngắt"
+                nav_done.set()
+
+        page.on("request", _on_request)
+        page.on("response", _on_response)
+        page.on("framenavigated", _on_navigated)
+        page.on("requestfailed", _on_failed)
+        try:
+            await button.click()
+            try:
+                await asyncio.wait_for(nav_started.wait(), timeout=NAV_START_TIMEOUT_S)
+            except TimeoutError:
+                await page.wait_for_timeout(NO_NAV_SETTLE_MS)
+                return None
+
+            try:
+                await asyncio.wait_for(nav_done.wait(), timeout=self._timeout_ms / 1000)
+            except TimeoutError as exc:
+                raise PlaywrightTimeoutError("Quá thời gian chờ Google tải trang tiếp theo.") from exc
+
+            if not nav_committed and nav_failure:
+                raise PlaywrightError(nav_failure)
+
+            await page.wait_for_load_state("load", timeout=self._timeout_ms)
+            await page.wait_for_timeout(POST_LOAD_SETTLE_MS)
+            return nav_status
+        finally:
+            page.remove_listener("request", _on_request)
+            page.remove_listener("response", _on_response)
+            page.remove_listener("framenavigated", _on_navigated)
+            page.remove_listener("requestfailed", _on_failed)
+
     @staticmethod
-    async def _settle(page: Any) -> None:
-        await page.wait_for_load_state("domcontentloaded")
-        await page.wait_for_timeout(PAGE_SETTLE_MS)
+    def _http_error_outcome(status: int | None) -> SubmitOutcome | None:
+        if status is None or status < 400:
+            return None
+        if status in (429, 403):
+            return SubmitOutcome(
+                OutcomeKind.BLOCKED, status, EngineUsed.PLAYWRIGHT,
+                error=f"Google tạm chặn phản hồi (HTTP {status}).",
+            )
+        if status == 404:
+            return SubmitOutcome(
+                OutcomeKind.FATAL, status, EngineUsed.PLAYWRIGHT,
+                error="Không tìm thấy biểu mẫu (HTTP 404).",
+            )
+        if status >= 500:
+            return SubmitOutcome(
+                OutcomeKind.SERVER, status, EngineUsed.PLAYWRIGHT,
+                error=f"Máy chủ Google lỗi tạm thời (HTTP {status}).",
+            )
+        return None
 
     @staticmethod
     async def _visible_error(page: Any) -> str | None:

@@ -33,13 +33,20 @@ export function DashboardPage() {
   const campaigns = useAsyncData(campaignsApi.list, []);
   const forms = useAsyncData(formsApi.list, []);
   const list = campaigns.data ?? [];
+  const formCount = forms.data?.length ?? 0;
 
   return (
     <>
       <PageHeader
         title="Tổng quan"
         description="Tình hình các chiến dịch điền khảo sát trên máy này."
-        actions={<Button variant="primary" onClick={() => navigate('/forms')}><Plus aria-hidden className="size-4" />Tạo chiến dịch mới</Button>}
+        actions={
+          formCount > 0 ? (
+            <Button variant="primary" onClick={() => navigate('/forms')}>
+              <Plus aria-hidden className="size-4" />Tạo chiến dịch mới
+            </Button>
+          ) : undefined
+        }
       />
       <UpdateBanner />
       <ErrorAlert error={campaigns.error ?? forms.error} />

@@ -3,14 +3,18 @@ import { useEffect, useId } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { useQuestionRule } from '@/hooks/useQuestionRule';
 import { detectMaxChecked } from '@/lib/questions';
+import { useFormConfig } from '@/store/formConfigStore';
 import { OTHER_OPTION_VALUE, type ParsedQuestion } from '@/types/form';
 
 import { LinesEditor } from '../weights/LinesEditor';
 import { WeightSliderRow } from '../weights/WeightSliderRow';
+import { AdvisorSourceBadge } from './AdvisorSourceBadge';
 import { QuestionCardFrame } from './QuestionCardFrame';
 
 /** Hộp kiểm: mỗi ô một xác suất độc lập + giới hạn số ô được tích. */
 export function CheckboxQuestionCard({ formId, question }: { formId: string; question: ParsedQuestion }) {
+  const config = useFormConfig(formId);
+  const advisorMeta = config.advisorMeta?.perQuestion[question.entry_id];
   const { rule, weights, update, setWeight } = useQuestionRule(formId, question);
   const minId = useId();
   const maxId = useId();
@@ -29,7 +33,11 @@ export function CheckboxQuestionCard({ formId, question }: { formId: string; que
   };
 
   return (
-    <QuestionCardFrame question={question} state={otherOn && !rule?.other_text_pool?.length ? 'missing' : 'normal'}>
+    <QuestionCardFrame
+      question={question}
+      state={otherOn && !rule?.other_text_pool?.length ? 'missing' : 'normal'}
+      badges={<AdvisorSourceBadge meta={advisorMeta} />}
+    >
       <p className="m-0 text-[13px] text-muted">Mỗi ô có xác suất được tích riêng, không cần cộng đủ 100%.</p>
       <div className="flex flex-col gap-2.5">
         {question.options.map((option) => (

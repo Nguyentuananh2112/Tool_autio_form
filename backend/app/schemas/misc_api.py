@@ -12,6 +12,8 @@ class GeneratePoolRequest(BaseModel):
     survey_context: str = Field(default="", max_length=2000)
     count: int = Field(default=50, ge=1, le=MAX_POOL_SIZE)
     persona: str = Field(default=DEFAULT_PERSONA, max_length=500)
+    # Ví dụ câu trả lời thật trích từ Sheet (đã lọc PII) để AI học văn phong/bối cảnh nhưng cấm chép lại
+    reference_examples: list[str] = Field(default_factory=list, max_length=25)
 
 
 class GeneratePoolResponse(BaseModel):

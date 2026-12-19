@@ -1,3 +1,4 @@
+import type { BlendStrength, ConfigSuggestionResponse } from '@/types/advisor';
 import type {
   CampaignCreate,
   CampaignRead,
@@ -51,6 +52,27 @@ export const excelApi = {
     body.append('file', file);
     body.append('mappings', JSON.stringify(mappings));
     return request(() => api.post<ExcelConvertResponse>(`/forms/${formId}/excel-convert`, body));
+  },
+};
+
+export interface SuggestConfigInput {
+  sheetUrl?: string;
+  file?: File | null;
+  targetAudience?: string;
+  blendStrength?: BlendStrength;
+  keepMinOnePercent?: boolean;
+}
+
+/** Tự cấu hình nhanh (màn 14, SPEC-025): TH 3 chạy < 1s; TH 1 & 2 gọi AI 1 lần. */
+export const advisorApi = {
+  suggest: (formId: string, input: SuggestConfigInput) => {
+    const body = new FormData();
+    if (input.sheetUrl?.trim()) body.append('sheet_url', input.sheetUrl.trim());
+    if (input.file) body.append('file', input.file);
+    if (input.targetAudience?.trim()) body.append('target_audience', input.targetAudience.trim());
+    if (input.blendStrength) body.append('blend_strength', input.blendStrength);
+    if (input.keepMinOnePercent !== undefined) body.append('keep_min_one_percent', String(input.keepMinOnePercent));
+    return request(() => api.post<ConfigSuggestionResponse>(`/forms/${formId}/suggest-config`, body, { timeout: 180_000 }));
   },
 };
 

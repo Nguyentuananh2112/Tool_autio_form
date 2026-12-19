@@ -22,15 +22,16 @@ logger = logging.getLogger(__name__)
 
 Sleep = Callable[[float], Awaitable[None]]
 
-# Thứ tự gọi model: model chính đứng đầu, sau đó là các model dự phòng (RISK-013). Đo thật 2026-11-25:
-# flash-latest / 3.1-flash-lite trả 503 liên tục, còn 3.5-flash-lite trả lời ~1,5 giây và 3.5-flash 16–27 giây.
-# Model bị ngừng (404) được bỏ qua ngay nên ghi thêm tên cụ thể ở cuối không gây hại.
+# Thứ tự gọi model: model Lite nhanh đứng trước, Flash chậm/hay treo ở sau (RISK-013).
+# Đo thật 2026-12-19: 3.5-flash-lite (~1,4s, thi thoảng chớp 503), flash-lite-latest (~1,4s) và
+# 3.1-flash-lite (~1,1s) đều ổn định, trong khi 3.5-flash & flash-latest treo > 44s. Đẩy các model Lite
+# lên trước giúp 503 chớp nhoáng được chuyển tiếp xong trong ~2–3s thay vì treo gần 1 phút.
 MODEL_CHAIN = (
     "gemini-3.5-flash-lite",
-    "gemini-3.5-flash",
-    "gemini-flash-latest",
     "gemini-flash-lite-latest",
     "gemini-3.1-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-flash-latest",
 )
 PRIMARY_MODEL = MODEL_CHAIN[0]
 # Mọi model đều quá tải: chờ rồi đi lại cả chuỗi (đo thật: quá tải thường chỉ kéo dài vài chục giây)

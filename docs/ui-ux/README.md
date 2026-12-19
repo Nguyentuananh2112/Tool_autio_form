@@ -20,6 +20,7 @@
 | 11 | `LogicReview.dc.html` | Soát logic (bước 3 mới, trước Chạy): 3 lượt soát, nhóm thái độ + chiều tốt/xấu, ràng buộc NẾU–THÌ, ô loại trừ, tự luận theo thái độ, độ đồng đều, kết quả soát 200 mẫu thử, xem thử một người — **đã duyệt 2026-11-03** | `pages/LogicReviewPage.tsx`, `components/logic/*` |
 | 12 | `AiQuota.dc.html` | Hộp thoại "Hết lượt AI": chuỗi key đã thử, ô dán key riêng, 3 bước tạo key — **đã duyệt 2026-11-03** | `components/logic/AiQuotaDialog.tsx` |
 | 13 | `Completion.dc.html` | Thông báo kết thúc chiến dịch: thành công / một phần / không gửi được (lý do + cách xử lý), thông báo Windows, nút Gửi lại phản hồi lỗi — **đã duyệt 2026-11-09** | `components/campaign/Completion*.tsx`, `CampaignResultPanel.tsx`, `hooks/useCampaignWatcher.ts` |
+| 14 | `AutoConfig` (tương tác) | Tự cấu hình nhanh (từ Google Sheet / Excel / AI): hỏi sau bước ① Phân tích Form + banner đầu bước ② Cấu hình; xử lý đủ 3 trường hợp (rỗng / ít dòng làm mượt Bayesian 3 mức / đủ dữ liệu 0 lượt AI), bảo vệ câu theo dõi nguồn, đề xuất nhóm SPSS từ khối lưới, lưu câu mẫu làm bối cảnh Gemini, Hoàn tác 1 bước & preset thông minh theo ngữ nghĩa — **đã duyệt 2026-12-19** | `components/workspace/advisor/*`, `hooks/useConfigAdvisor.ts`, `lib/presets.ts` |
 | — | `Sidebar.dc.html` | Thanh điều hướng dùng chung | `components/layout/Sidebar.tsx` |
 | — | `TourPopover.dc.html` | Bong bóng tour (tiêu đề, giải thích, tiến độ, Quay lại / Tiếp / Bỏ qua; 4 hướng đặt) | `components/tour/TourPopover.tsx` |
 

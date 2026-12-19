@@ -15,7 +15,8 @@ export function useFormParse() {
     setError(null);
     try {
       const form = await action();
-      navigate(`/forms/${form.id}`);
+      // Form thật mới phân tích → gợi ý mở hộp thoại Tự cấu hình nhanh (bỏ qua với form mẫu tập dùng)
+      navigate(kind === 'parse' && !form.is_demo ? `/forms/${form.id}?suggest=1` : `/forms/${form.id}`);
     } catch (err) {
       setError(toApiError(err));
     } finally {

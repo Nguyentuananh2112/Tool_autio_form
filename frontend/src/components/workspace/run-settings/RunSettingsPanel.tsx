@@ -14,6 +14,7 @@ import { ModePicker } from './ModePicker';
 import { ReadinessChecklist } from './ReadinessChecklist';
 import { TrialResultDialog } from './TrialResultDialog';
 
+/** Cột Thiết lập chạy: phần thông số cuộn riêng bên trong, cụm nút chính luôn ghim cố định ở đáy (SPEC-026). */
 export function RunSettingsPanel({ form, readiness }: { form: FormDetail; readiness: Readiness }) {
   const config = useFormConfig(form.id);
   const patch = useFormConfigStore((s) => s.patchConfig);
@@ -29,38 +30,45 @@ export function RunSettingsPanel({ form, readiness }: { form: FormDetail; readin
   const blocked = (excelMode ? !config.excel?.validRows : readiness.issues.length > 0) || target <= 0;
 
   return (
-    <aside aria-label="Thiết lập chạy" data-tour="run" className="flex flex-col gap-4 self-start rounded-xl border border-line bg-surface p-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:overscroll-contain">
-      <h2 className="m-0 text-[17px] font-semibold">Thiết lập chạy</h2>
-      <Field label="Tên chiến dịch (không bắt buộc)" htmlFor={nameId}>
-        <TextInput id={nameId} value={config.name} placeholder="VD: Đợt chính thức" onChange={(e) => patch(form.id, { name: e.target.value })} />
-      </Field>
-      <Field label="Số phản hồi cần gửi" htmlFor={targetId} hint={excelMode ? 'Bằng số dòng hợp lệ của file Excel.' : undefined}>
-        <TextInput id={targetId} type="number" min={1} max={10000} value={target} disabled={excelMode} onChange={(e) => patch(form.id, { target: Math.max(1, Math.min(10000, Number(e.target.value) || 1)) })} className="text-base font-semibold" />
-      </Field>
-      <ModePicker schedule={config.schedule} target={target} onChange={(schedule) => patch(form.id, { schedule })} />
+    <aside
+      aria-label="Thiết lập chạy"
+      data-tour="run"
+      className="flex flex-col self-start overflow-hidden rounded-xl border border-line bg-surface lg:sticky lg:top-5 lg:max-h-[calc(100vh-2.5rem)]"
+    >
+      <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto overscroll-contain px-5 pt-4 pb-4">
+        <h2 className="m-0 text-[17px] font-semibold">Thiết lập chạy</h2>
+        <Field label="Tên chiến dịch (không bắt buộc)" htmlFor={nameId}>
+          <TextInput id={nameId} value={config.name} placeholder="VD: Đợt chính thức" onChange={(e) => patch(form.id, { name: e.target.value })} />
+        </Field>
+        <Field label="Số phản hồi cần gửi" htmlFor={targetId} hint={excelMode ? 'Bằng số dòng hợp lệ của file Excel.' : undefined}>
+          <TextInput id={targetId} type="number" min={1} max={10000} value={target} disabled={excelMode} onChange={(e) => patch(form.id, { target: Math.max(1, Math.min(10000, Number(e.target.value) || 1)) })} className="text-base font-semibold" />
+        </Field>
+        <ModePicker schedule={config.schedule} target={target} onChange={(schedule) => patch(form.id, { schedule })} />
 
-      {!form.is_demo && (
-        <details className="border-t border-line pt-3.5">
-          <summary className="min-h-7 cursor-pointer text-sm font-semibold">Nâng cao: proxy mạng và trình duyệt dự phòng</summary>
-          <div className="flex flex-col gap-3 pt-3">
-            <Field label="Proxy của mạng bạn (nếu cần)" htmlFor={proxyId} hint="Nếu Google giới hạn số lần gửi, app sẽ tự giãn nhịp và tạm dừng để bạn quyết định.">
-              <TextInput id={proxyId} value={config.proxy} placeholder="http://user:pass@ip:port" className="font-mono text-[13px]" onChange={(e) => patch(form.id, { proxy: e.target.value })} />
-            </Field>
-            <Switch label="Dùng trình duyệt cho form kiểm tra dữ liệu phức tạp" description="Cần tải trình duyệt một lần trong Cài đặt → Trình duyệt dự phòng" checked={config.useFallback} onChange={(useFallback) => patch(form.id, { useFallback })} />
-          </div>
-        </details>
-      )}
-
-      <ReadinessChecklist readiness={readiness} config={config} />
-      <ErrorAlert error={actions.error} />
-
-      <div data-tour="start" className="flex flex-col gap-2">
         {!form.is_demo && (
-          <label className="flex items-center gap-2 text-[13px] text-muted">
-            <input type="checkbox" checked={previewOnly} onChange={(e) => setPreviewOnly(e.target.checked)} />Chỉ xem trước, không gửi lên Google
+          <details className="border-t border-line pt-3">
+            <summary className="min-h-7 cursor-pointer text-sm font-semibold">Nâng cao: proxy mạng và trình duyệt dự phòng</summary>
+            <div className="flex flex-col gap-3 pt-3">
+              <Field label="Proxy của mạng bạn (nếu cần)" htmlFor={proxyId} hint="Nếu Google giới hạn số lần gửi, app sẽ tự giãn nhịp và tạm dừng để bạn quyết định.">
+                <TextInput id={proxyId} value={config.proxy} placeholder="http://user:pass@ip:port" className="font-mono text-[13px]" onChange={(e) => patch(form.id, { proxy: e.target.value })} />
+              </Field>
+              <Switch label="Dùng trình duyệt cho form kiểm tra dữ liệu phức tạp" description="Cần tải trình duyệt một lần trong Cài đặt → Trình duyệt dự phòng" checked={config.useFallback} onChange={(useFallback) => patch(form.id, { useFallback })} />
+            </div>
+          </details>
+        )}
+
+        <ReadinessChecklist readiness={readiness} config={config} />
+        <ErrorAlert error={actions.error} />
+      </div>
+
+      <div data-tour="start" className="flex shrink-0 flex-col gap-2 border-t border-line bg-surface px-5 py-3.5">
+        {!form.is_demo && (
+          <label className="flex items-center gap-2 text-xs text-muted">
+            <input type="checkbox" checked={previewOnly} onChange={(e) => setPreviewOnly(e.target.checked)} />
+            Chỉ xem trước, không gửi lên Google
           </label>
         )}
-        <Button onClick={() => void actions.runTrial(previewOnly || form.is_demo)} loading={actions.busy === 'trial'}>
+        <Button size="sm" onClick={() => void actions.runTrial(previewOnly || form.is_demo)} loading={actions.busy === 'trial'}>
           {form.is_demo || previewOnly ? 'Xem trước 1 phản hồi' : 'Gửi thử 1 phản hồi'}
         </Button>
         {excelMode ? (

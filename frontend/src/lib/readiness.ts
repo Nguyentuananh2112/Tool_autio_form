@@ -1,3 +1,4 @@
+import type { AdvisorAppliedMeta } from '@/types/advisor';
 import type { QuestionRuleConfig, SpssGroupConfig } from '@/types/campaign';
 import { OTHER_OPTION_VALUE, type ParsedFormStructure, type ParsedQuestion } from '@/types/form';
 
@@ -12,6 +13,8 @@ export interface ReadinessIssue {
 
 export interface Readiness {
   issues: ReadinessIssue[];
+  /** Câu theo dõi nguồn / định danh do Tự cấu hình nhanh gắn cờ cần tự chọn (nhắc nhở, không khóa cứng). */
+  manualReviews: ReadinessIssue[];
   configuredCount: number;
   totalCount: number;
   missingTextCount: number;
@@ -38,9 +41,11 @@ export function computeReadiness(
   structure: ParsedFormStructure,
   rules: Record<string, QuestionRuleConfig>,
   groups: SpssGroupConfig[],
+  advisorMeta?: AdvisorAppliedMeta | null,
 ): Readiness {
   const grouped = new Set(groups.flatMap((g) => g.entries));
   const issues: ReadinessIssue[] = [];
+  const manualReviews: ReadinessIssue[] = [];
   let missingTextCount = 0;
   for (const question of structure.questions) {
     if (grouped.has(question.entry_id)) continue;
@@ -48,6 +53,12 @@ export function computeReadiness(
     if (message) {
       issues.push({ entryId: question.entry_id, pageIndex: question.page_index, message: `${question.title}: ${message}` });
       if (isText(question)) missingTextCount += 1;
+    } else if (advisorMeta?.perQuestion[question.entry_id]?.requiresManual) {
+      manualReviews.push({
+        entryId: question.entry_id,
+        pageIndex: question.page_index,
+        message: `${question.title}: cần bạn tự chọn`,
+      });
     }
   }
   // Câu bắt buộc app chưa điền được: Google sẽ từ chối mọi phản hồi (BUG-017) → không cho chạy
@@ -58,6 +69,7 @@ export function computeReadiness(
   }
   return {
     issues,
+    manualReviews,
     configuredCount: structure.questions.length - issues.length,
     totalCount: structure.questions.length,
     missingTextCount,

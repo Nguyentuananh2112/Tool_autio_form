@@ -11,14 +11,29 @@ from app.core import build_secrets
 from app.services import gemini_keys
 from app.services.gemini_call import MODEL_CHAIN, GeminiCallError, generate_json
 from app.services.gemini_keys import (
+    COOLDOWN_STEPS_SECONDS,
     AiKeysUnavailableError,
     AiUnreachableError,
+    KeyCooldownTracker,
     KeySlot,
     KeyState,
+    reset_cooldowns,
     run_with_keys,
 )
 
 KEYS = [(KeySlot.USER, "user-key"), (KeySlot.SHARED, "shared-key"), (KeySlot.BACKUP, "backup-key")]
+FULL_KEYS = [
+    (KeySlot.USER, None),
+    (KeySlot.PRIMARY_1, "p1"),
+    (KeySlot.PRIMARY_2, "p2"),
+    (KeySlot.SHARED, "current"),
+    (KeySlot.BACKUP, None),
+]
+
+
+@pytest.fixture(autouse=True)
+def _clean_cooldowns() -> None:
+    reset_cooldowns()
 
 
 def _api_error(code: int) -> errors.APIError:
@@ -61,27 +76,41 @@ def test_doc_key_nhung_tu_file_sinh_luc_build(monkeypatch: pytest.MonkeyPatch) -
     from types import ModuleType
 
     fake = ModuleType("app.core._build_secrets")
+    fake.PRIMARY_1, fake.PRIMARY_2 = build_secrets.encode("p1-key"), build_secrets.encode("p2-key")
     fake.SHARED, fake.BACKUP = build_secrets.encode("shared-123"), ""
     monkeypatch.setitem(sys.modules, "app.core._build_secrets", fake)
     import app.core as core
 
     monkeypatch.setattr(core, "_build_secrets", fake, raising=False)
+    assert build_secrets.embedded_primary_keys() == ("p1-key", "p2-key")
     assert build_secrets.embedded_keys() == ("shared-123", None)
 
 
 def test_candidate_keys_thu_tu_va_dung_key_dev_lam_key_chung(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gemini_keys.secret_store, "get_gemini_api_key", lambda: "u")
+    monkeypatch.setattr(gemini_keys, "embedded_primary_keys", lambda: ("ep1", None))
     monkeypatch.setattr(gemini_keys, "embedded_keys", lambda: (None, "b"))
     from app.core.config import get_settings
 
+    monkeypatch.setattr(get_settings(), "GEMINI_PRIMARY_KEY_1", "dev-p1")
+    monkeypatch.setattr(get_settings(), "GEMINI_PRIMARY_KEY_2", "dev-p2")
     monkeypatch.setattr(get_settings(), "GEMINI_API_KEY", "dev")
-    assert gemini_keys.candidate_keys() == [(KeySlot.USER, "u"), (KeySlot.SHARED, "dev"), (KeySlot.BACKUP, "b")]
+    monkeypatch.setattr(get_settings(), "GEMINI_BACKUP_KEY", None)
+    assert gemini_keys.candidate_keys() == [
+        (KeySlot.USER, "u"),
+        (KeySlot.PRIMARY_1, "ep1"),
+        (KeySlot.PRIMARY_2, "dev-p2"),
+        (KeySlot.SHARED, "dev"),
+        (KeySlot.BACKUP, "b"),
+    ]
 
 
 def test_key_nhung_uu_tien_hon_key_dev(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gemini_keys.secret_store, "get_gemini_api_key", lambda: None)
+    monkeypatch.setattr(gemini_keys, "embedded_primary_keys", lambda: (None, None))
     monkeypatch.setattr(gemini_keys, "embedded_keys", lambda: ("s", None))
-    assert gemini_keys.candidate_keys()[1] == (KeySlot.SHARED, "s")
+    keys = dict(gemini_keys.candidate_keys())
+    assert keys[KeySlot.SHARED] == "s"
 
 
 # ------------------------------------------------------------------ chain
@@ -140,6 +169,66 @@ async def test_loi_khac_khong_nuot() -> None:
         await run_with_keys(call, keys=KEYS, client_factory=lambda k: k)
 
 
+async def test_hai_key_chinh_het_chuyen_sang_key_hien_tai_va_tu_hoi_lai() -> None:
+    """2 key chính hết (429) → tạm nghỉ & chạy key hiện tại → hết cooldown tự thử lại và dùng tiếp 2 key chính."""
+    now = [1000.0]
+    tracker = KeyCooldownTracker()
+
+    # Lần 1: p1 và p2 đều hết lượt (429) → chuyển sang current thành công
+    call1, used1 = _caller({"p1": _api_error(429), "p2": _api_error(429), "current": "ok-current"})
+    assert await run_with_keys(call1, keys=FULL_KEYS, client_factory=lambda k: k, cooldown=tracker, clock=lambda: now[0]) == "ok-current"
+    assert used1 == ["p1", "p2", "current"]
+
+    # Lần 2 (10 giây sau, p1 & p2 đang tạm nghỉ): đi thẳng sang current, không đập lại 429 vào p1/p2
+    now[0] += 10.0
+    call2, used2 = _caller({"p1": "early", "p2": "early", "current": "ok-current-2"})
+    assert await run_with_keys(call2, keys=FULL_KEYS, client_factory=lambda k: k, cooldown=tracker, clock=lambda: now[0]) == "ok-current-2"
+    assert used2 == ["current"]
+
+    # Lần 3 (sau 60 giây hết cooldown bước 1): tự thử lại p1 trước → p1 đã hồi → dùng lại p1 & xóa cooldown!
+    now[0] += COOLDOWN_STEPS_SECONDS[0]
+    call3, used3 = _caller({"p1": "ok-p1-recovered", "current": "unused"})
+    assert await run_with_keys(call3, keys=FULL_KEYS, client_factory=lambda k: k, cooldown=tracker, clock=lambda: now[0]) == "ok-p1-recovered"
+    assert used3 == ["p1"]
+    assert not tracker.is_cooling("p1", now[0])
+
+    # Lần 4 (p1 đã hồi, lần sau tiếp tục dùng p1 bình thường)
+    now[0] += 5.0
+    call4, used4 = _caller({"p1": "ok-p1-again"})
+    assert await run_with_keys(call4, keys=FULL_KEYS, client_factory=lambda k: k, cooldown=tracker, clock=lambda: now[0]) == "ok-p1-again"
+    assert used4 == ["p1"]
+
+
+async def test_key_chinh_van_429_sau_cooldown_thi_tang_thoi_gian_nghi_nhung_khong_bo_vinh_vien() -> None:
+    now = [0.0]
+    tracker = KeyCooldownTracker()
+
+    # Lần 1 bị 429 → nghỉ 60s
+    call1, _ = _caller({"p1": _api_error(429), "p2": "ok-p2"})
+    assert await run_with_keys(call1, keys=FULL_KEYS, client_factory=lambda k: k, cooldown=tracker, clock=lambda: now[0]) == "ok-p2"
+    assert tracker.is_cooling("p1", 59.0) and not tracker.is_cooling("p1", 60.0)
+
+    # Sau 60s thử lại p1 vẫn 429 → nâng lên 300s (5 phút)
+    now[0] = 60.0
+    call2, used2 = _caller({"p1": _api_error(429), "p2": "ok-p2-2"})
+    assert await run_with_keys(call2, keys=FULL_KEYS, client_factory=lambda k: k, cooldown=tracker, clock=lambda: now[0]) == "ok-p2-2"
+    assert used2 == ["p1", "p2"]
+    assert tracker.is_cooling("p1", 359.0) and not tracker.is_cooling("p1", 360.0)
+
+
+async def test_key_hien_tai_cung_het_thi_thu_lai_key_chinh_dang_tam_nghi_truoc_khi_bao_loi() -> None:
+    now = [100.0]
+    tracker = KeyCooldownTracker()
+    tracker.mark_exhausted("p1", 100.0)
+    tracker.mark_exhausted("p2", 100.0)
+
+    # 5s sau: current cũng 429 → app vẫn thăm dò lại p1/p2 phòng đã hồi sớm!
+    now[0] = 105.0
+    call, used = _caller({"current": _api_error(429), "p1": "recovered-early"})
+    assert await run_with_keys(call, keys=FULL_KEYS, client_factory=lambda k: k, cooldown=tracker, clock=lambda: now[0]) == "recovered-early"
+    assert used == ["current", "p1"]
+
+
 # ------------------------------------------------------------------ generate_json
 class _Models:
     def __init__(self, outcomes: list[Any]) -> None:
@@ -170,13 +259,13 @@ async def test_truc_trac_ngan_500_thu_lai_cung_model() -> None:
 
 
 def test_model_chinh_la_3_5_flash_lite_va_cau_hinh_mac_dinh_khop() -> None:
-    """RISK-013 (2026-11-25): 3.5-flash-lite là model chính, 3.5-flash kế tiếp, các model cũ làm dự phòng."""
+    """RISK-013 (2026-12-19): 3.5-flash-lite là model chính, các model Lite nhanh kế tiếp, Flash chậm đứng sau."""
     from app.core.config import Settings
     from app.services.gemini_call import PRIMARY_MODEL
     from app.services.gemini_service import DEFAULT_MODEL
 
-    assert MODEL_CHAIN[:2] == ("gemini-3.5-flash-lite", "gemini-3.5-flash")
-    assert {"gemini-flash-latest", "gemini-flash-lite-latest"} <= set(MODEL_CHAIN[2:])
+    assert MODEL_CHAIN[:3] == ("gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite")
+    assert {"gemini-3.5-flash", "gemini-flash-latest"} <= set(MODEL_CHAIN[3:])
     assert Settings.model_fields["GEMINI_MODEL"].default == PRIMARY_MODEL == DEFAULT_MODEL
 
 
@@ -195,7 +284,7 @@ async def test_model_cham_3_5_flash_duoc_cho_lau_hon_gioi_han_chung() -> None:
 
     async def generate_content(*, model: str, contents: str, config: Any) -> Any:
         calls.append(model)
-        if model == "gemini-3.5-flash-lite":
+        if model != "gemini-3.5-flash":
             raise _api_error(503)
         await asyncio.sleep(0.1)  # chậm hơn giới hạn chung 0,05 giây
         return "ok"
@@ -204,7 +293,7 @@ async def test_model_cham_3_5_flash_duoc_cho_lau_hon_gioi_han_chung() -> None:
     result = await generate_json(
         client, "gemini-3.5-flash-lite", "p", dict, temperature=0, sleep=_no_sleep, timeout=0.05
     )
-    assert result == "ok" and calls == ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
+    assert result == "ok" and calls[-1] == "gemini-3.5-flash"
 
 
 async def test_het_tong_thoi_gian_thi_dung_va_bao_qua_tai() -> None:

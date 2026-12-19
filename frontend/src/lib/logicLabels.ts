@@ -36,8 +36,10 @@ export const RULE_LEVELS: { id: string; label: string; then_op: ThenOp; strength
 
 export const KEY_SLOT_LABELS: Record<KeySlot, string> = {
   USER: 'Key riêng của bạn',
-  SHARED: 'Key chung của app',
-  BACKUP: 'Key dự phòng',
+  PRIMARY_1: 'Key chính 1 của app',
+  PRIMARY_2: 'Key chính 2 của app',
+  SHARED: 'Key chung dự phòng',
+  BACKUP: 'Key dự phòng 2',
 };
 
 export const KEY_STATE_LABELS: Record<KeyState, { label: string; tone: 'neutral' | 'bad' | 'ok' }> = {

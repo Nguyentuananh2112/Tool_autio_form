@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
+    advisor_router,
     ai_router,
     campaign_router,
     campaign_run_router,
@@ -70,7 +71,7 @@ def create_app(*, runner_kwargs: dict[str, Any] | None = None) -> FastAPI:
     prefix = app_settings.API_V1_PREFIX
     app.include_router(health_router.router, prefix=prefix)
     protected = [Depends(require_app_token)]
-    for module in (form_router, logic_router, excel_router, ai_router, settings_router, campaign_router, campaign_run_router, system_router):
+    for module in (form_router, advisor_router, logic_router, excel_router, ai_router, settings_router, campaign_router, campaign_run_router, system_router):
         app.include_router(module.router, prefix=prefix, dependencies=protected)
     app.include_router(ws_router.router)
     return app

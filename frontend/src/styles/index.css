@@ -83,9 +83,9 @@
   --color-code-muted: var(--code-muted);
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  /* ISS-009: khai báo bằng rem để xếp đúng thứ tự với md/lg/xl (Tailwind không so được px với rem) */
+  /* ISS-009 + SPEC-026: 1600px trở lên mới bật 3 cột + Sidebar (laptop 15" 1440px dùng dải trang ngang để cột câu hỏi rộng ~820px) */
   --breakpoint-navfull: 68.75rem; /* 1100px: thanh bên hiện đủ chữ */
-  --breakpoint-wide: 90rem; /* 1440px: tab Tỷ lệ đủ 3 cột */
+  --breakpoint-wide: 100rem; /* 1600px: tab Tỷ lệ đủ 3 cột rộng rãi */
 }
 
 html,
