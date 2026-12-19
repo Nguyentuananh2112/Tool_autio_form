@@ -143,3 +143,11 @@
 - **Vị trí cài:** `%LOCALAPPDATA%\ms-playwright` (mặc định Playwright) → giữ nguyên qua các lần cập nhật app, không tải lại.
 - **Kiểm chứng:** giả lập máy mới (`PLAYWRIGHT_BROWSERS_PATH` rỗng): lần đầu installed=false → tự tải xong ~20 giây → installed=true; mở lại: installed=true, không tải. Test giao diện: tự tải lần đầu / không làm gì khi đã có / lỗi hiện Thử lại và không tải lặp.
 - **Vì sao không nhúng Chromium vào bộ cài:** bộ cài đã 186 MB; nhúng thêm ~100 MB làm mỗi bản cập nhật nặng hơn cho 40–50 người dùng, trong khi tải một lần là đủ.
+
+### [SPEC-024] Chế độ tối "than + cam đào" — 2026-12-19 — ĐÃ LÀM (chờ người dùng thử bản dev)
+- **Yêu cầu:** người dùng gửi ảnh tham chiếu (app khác của họ), muốn chế độ tối giống hệt; **chế độ sáng giữ nguyên**.
+- **Cách lấy màu:** đọc điểm ảnh bằng Chromium (canvas). Phần nằm sau lớp phủ hộp thoại bị tối đi còn 42% → chia ngược 0,42 để ra màu gốc (kiểm chứng: nút lớn #6b5440 ÷ 0,42 = #ffc799 trùng nút nhấn trong hộp thoại).
+- **Token `:root.dark` (styles/index.css):** nền #111111 · bề mặt #1a1a1a · lõm #131313 · viền #282828 · chữ #f2f2f2 · chữ phụ #8a8a8a · nhấn #ffc799 (hover #ffd6b3, nền nhạt #2a2119, viền #5c4632, chữ trên nút nhấn #111111) · vàng cảnh báo #f3c84a · xanh ổn #7bb26a · lớp phủ đen 58%. Chỉ đổi token, không sửa component.
+- **Độ tương phản WCAG đã đo:** chữ/bề mặt 15,6 · chữ phụ/bề mặt 5,0 · chữ trên nút nhấn 12,5 · nhấn/bề mặt 11,5 · cảnh báo 9,6 · ổn 6,4 · lỗi 5,9 — đều đạt AA.
+- **Giữ nguyên:** màu chuỗi biểu đồ (`--series-*`, đã kiểm bằng dataviz validate_palette) và khung nhật ký LiveLog (luôn tối ở cả 2 chế độ).
+- **Sửa kèm:** quy tắc toàn cục `:focus-visible` (nằm ngoài layer của Tailwind) đè `outline-none` → khung hộp thoại nhận focus bằng code hiện viền nhấn dày. Nay loại trừ `[tabindex='-1']`; viền focus khi bấm Tab vẫn giữ.

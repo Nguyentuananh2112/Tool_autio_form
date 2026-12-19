@@ -30,29 +30,33 @@
   color-scheme: light;
 }
 
+/*
+ * Chế độ tối "than + cam đào" (người dùng chọn 2026-12-19, SPEC-024): xám trung tính gần đen, nhấn cam đào,
+ * chữ trên nút nhấn màu gần đen. Màu lấy mẫu từ ảnh tham chiếu người dùng gửi.
+ */
 :root.dark {
-  --bg: #0e1014;
-  --surface: #161a21;
-  --sunken: #1d222b;
-  --ink: #e8eaee;
-  --muted: #a7aebb;
-  --border: #2a303b;
-  --accent: #7aa2ff;
-  --accent-hover: #9bb9ff;
-  --accent-soft: #1a2440;
-  --accent-line: #2c3d6b;
-  --accent-ink: #0e1014;
-  --warn: #f5a453;
-  --warn-soft: #33261a;
-  --ok: #5bd08a;
-  --ok-soft: #16301f;
+  --bg: #111111;
+  --surface: #1a1a1a;
+  --sunken: #131313;
+  --ink: #f2f2f2;
+  --muted: #8a8a8a;
+  --border: #282828;
+  --accent: #ffc799;
+  --accent-hover: #ffd6b3;
+  --accent-soft: #2a2119;
+  --accent-line: #5c4632;
+  --accent-ink: #111111;
+  --warn: #f3c84a;
+  --warn-soft: #2b2513;
+  --ok: #7bb26a;
+  --ok-soft: #1a2517;
   --bad: #f27a7a;
-  --bad-soft: #381c1c;
-  --code: #0a0c10;
-  --dim: rgb(0 0 0 / 0.65);
+  --bad-soft: #351b1b;
+  --code: #0c0c0c;
+  --dim: rgb(0 0 0 / 0.58);
   --series-1: #4f7fea;
   --series-2: #22a08e;
-  --grid: #2a303b;
+  --grid: #282828;
   color-scheme: dark;
 }
 
@@ -112,7 +116,8 @@ a:hover {
   color: var(--accent-hover);
 }
 
-:focus-visible {
+/* Bỏ qua phần tử chỉ nhận focus bằng code (tabindex=-1, VD khung hộp thoại) — viền focus chỉ dành cho phím Tab */
+:focus-visible:not([tabindex='-1']) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
