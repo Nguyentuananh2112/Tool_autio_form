@@ -3,6 +3,14 @@
 Mỗi bản phát hành cần một mục `## [X.Y.Z]` ở đây — nội dung mục này hiện trong hộp thoại "Có phiên bản mới" của app.
 Viết bằng lời thường cho người dùng, mỗi dòng một thay đổi.
 
+## [0.1.3] - 2026-12-19
+
+- **Cấu hình nhanh từ Google Sheet / Excel / CSV hoặc AI:** tự động đọc dữ liệu khảo sát có sẵn (cả 3 trường hợp: bảng trống chưa có người điền, ít người điền cần làm mượt tỷ lệ, hoặc đã đủ dữ liệu để phân tích trực tiếp trong vài giây không tốn lượt AI), tự gợi ý nhóm SPSS và khóa các câu hỏi định danh nhạy cảm để bạn tự chọn an toàn.
+- **Sinh câu tự luận bám sát bối cảnh thật:** khi bạn dùng Google Sheet/Excel để cấu hình nhanh, AI sẽ tham khảo văn phong và bối cảnh thực tế từ các phản hồi cũ (đã lọc thông tin cá nhân) để viết bộ câu mới tự nhiên, không chép trùng nguyên văn.
+- **Nút đặt tỷ lệ thông minh:** câu hỏi phân loại (giới tính, độ tuổi, nghề nghiệp…) không còn gợi ý "Hình chuông / Nghiêng về cao" vô nghĩa mà thay bằng các mức gợi ý hợp ngữ cảnh hơn; có nút Hoàn tác ngay nếu muốn quay lại.
+- **Tối ưu toàn diện cho laptop 12–16 inch và chế độ tối mới:** sửa lỗi thanh kéo tỷ lệ bị co mất trên màn nhỏ, tự co giãn cỡ giao diện (hỗ trợ `Ctrl +/−/0`), gom gọn thẻ lưới SPSS, bổ sung thanh lọc nhanh câu cần xử lý, cố định thanh hành động dưới cùng ở hộp thoại và trang Soát logic, kèm chế độ tối "than + cam đào" dễ nhìn hơn.
+- **Nâng cấp ổn định AI & độ tin cậy gửi form:** bổ sung 2 key Gemini chính có tự động chuyển dự phòng khi hết lượt và tự quay về dùng khi hồi hạn mức; ưu tiên model phản hồi nhanh; sửa lỗi trình duyệt dự phòng trên form nhiều trang có thể báo nhầm thành công khi Google phản hồi chậm.
+
 ## [0.1.2] - 2026-11-25
 
 - Sửa lỗi bước Soát logic và tạo câu tự luận hay báo "Gemini đang quá tải": app chuyển sang dùng các model Gemini mới hơn (3.5), ổn định hơn, nên AI đọc câu hỏi thành công cả khi các model cũ đang quá tải. Nếu tất cả đều bận, app vẫn tự thử model khác trước khi báo lỗi.
