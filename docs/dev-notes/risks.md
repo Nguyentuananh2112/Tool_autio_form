@@ -4,12 +4,13 @@
 - Google có thể đổi chỉ số mảng bất kỳ lúc nào → parser hỏng đồng loạt cho 40–50 user.
 - **Giảm thiểu:** truy cập an toàn `_safe_get`, log cảnh báo khi bỏ qua phần tử; test với HTML form thật đã lưu (fixtures); CI chạy test parser; phát hành bản sửa nhanh qua cơ chế cập nhật.
 
-### [RISK-002] Chỉ số `item[5]` (điều hướng section) và `row[11]` (checkbox grid) — PARTLY RESOLVED 2026-11-02
+### [RISK-002] Chỉ số `item[5]` (điều hướng section) và `row[11]` (checkbox grid) — RESOLVED 2026-12-21
 - `item[5]` của Page Break = điều hướng của trang trước nó: **đã xác nhận** trên form thật (CONF-001).
-- `row[11]`: grid trắc nghiệm thường có `row[11] = [0]` (đã thấy trên form thật). Chưa có form thật nào chứa **checkbox grid** để xác nhận giá trị `[1]` — vẫn OPEN.
+- `row[11]`: grid trắc nghiệm có `[0]`, **checkbox grid có `[1]`** — **đã xác nhận** trên Form Test QA Suite v0.2 (gửi thật thành công 10/10 HTTPX + 2/2 Playwright cho cả Checkbox Grid, Dropdown rẽ nhánh, Date, Time).
 
-### [RISK-003] Form yêu cầu thu thập email (`emailAddress`) chưa được xử lý — OPEN
-- Form bật "Thu thập email → Người trả lời nhập" sẽ từ chối POST thiếu trường `emailAddress`. Cần phát hiện ở parser (Phase 2) và cấu hình sinh email.
+### [RISK-003] Form yêu cầu thu thập email (`emailAddress`) — FIXED 2026-12-21
+- Đã xác nhận trên form thật: `raw_data[1][10][6]` = `1` (không thu thập), `2` (đã xác minh — yêu cầu đăng nhập → báo `FormRequiresLoginError` kèm hướng dẫn đổi cài đặt), `3` (người trả lời nhập → `EmailCollectionMode.RESPONDER_INPUT`).
+- Đã bổ sung `services/spss/email_gen.py` (tự sinh email tiếng Việt không trùng hoặc dán danh sách riêng), thẻ `EmailConfigCard.tsx`, gửi `emailAddress` ở cả HTTPX lẫn Playwright prefill URL, và cột `Email` khi xuất Excel/CSV. Đã chạy thật 12/12 thành công trên Form Test bật thu thập email.
 
 ### [RISK-004] Chưa chốt mô hình triển khai cho 40–50 user — RESOLVED 2026-11-02 (Electron: SPEC-019)
 - Người dùng chọn **ứng dụng desktop**. Xem SPEC-008.
@@ -48,9 +49,8 @@
 ### [RISK-011] `fbzx` dùng chung cho mọi lần gửi — MONITORING
 - Token lấy một lần lúc phân tích form. Nếu Google bắt đầu kiểm tra token theo phiên, mọi lần gửi sẽ lỗi → khi đó tải lại form trước mỗi phản hồi.
 
-### [RISK-008] Thay đổi schema giữa các phiên bản phát hành — OPEN
-- 40–50 máy đã có file DB cũ; bản cập nhật đổi cột/bảng mà chỉ dùng `create_all` sẽ không thêm cột mới → lỗi khi chạy.
-- **Giảm thiểu:** thêm Alembic (hỗ trợ batch mode cho SQLite) trước bản phát hành đầu tiên; app tự chạy migration khi khởi động; sao lưu file DB trước khi migrate.
+### [RISK-008] Thay đổi schema giữa các phiên bản phát hành — MITIGATED 2026-12-21
+- `core/database.py` tự động sao lưu nguyên vẹn file SQLite qua `sqlite3.backup()` (an toàn với WAL) thành `auto_form.db.bak.<timestamp>` (giữ tối đa 3 bản gần nhất) **trước khi** chạy `ALTER TABLE ADD COLUMN` (chỉ tạo khi thực sự thiếu cột). Cân nhắc thêm Alembic nếu sau này cần đổi kiểu cột hoặc tách/gộp bảng.
 
 ### [RISK-013] Gemini thường xuyên quá tải (503) — 2026-11-09 — MITIGATED
 - **Quan sát:** 2026-11-03 và 2026-11-09 đều gặp `gemini-flash-latest` trả 503 sau 10–100 giây, có lúc cả `gemini-flash-lite-latest` cũng 503; vài chục giây sau lại bình thường (Lite trả lời ~4–8 giây).

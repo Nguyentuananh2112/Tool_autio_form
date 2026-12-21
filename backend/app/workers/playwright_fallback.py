@@ -39,6 +39,8 @@ class FallbackUnavailableError(RuntimeError):
 
 def build_prefill_url(structure: ParsedFormStructure, response: GeneratedResponse) -> str:
     pairs: list[tuple[str, str]] = [("usp", "pp_url")]
+    if response.email:
+        pairs.append(("emailAddress", response.email))
     for entry_id, answer in response.answers.items():
         key = f"entry.{entry_id}"
         if answer.kind in (ANSWER_KIND_DATE, ANSWER_KIND_TIME):

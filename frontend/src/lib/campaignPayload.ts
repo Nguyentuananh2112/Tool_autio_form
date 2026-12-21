@@ -20,5 +20,6 @@ export function buildCampaignPayload(formId: string, formTitle: string, config: 
     excel_records: excel?.records ?? null,
     proxy: config.proxy.trim() || null,
     use_playwright_fallback: config.useFallback,
+    email_config: config.emailConfig ?? null,
   };
 }

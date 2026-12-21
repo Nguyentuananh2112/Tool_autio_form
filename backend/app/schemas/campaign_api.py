@@ -8,7 +8,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models import DataSource
-from app.schemas.campaign_schema import QuestionRuleConfig, ScheduleConfig, SpssGroupConfig, SpssGroupPreview
+from app.schemas.campaign_schema import EmailConfig, QuestionRuleConfig, ScheduleConfig, SpssGroupConfig, SpssGroupPreview
 from app.schemas.common import UtcDateTime
 from app.schemas.excel_schema import ConversionReport
 
@@ -27,6 +27,7 @@ class CampaignCreate(BaseModel):
     excel_records: list[dict[str, Any]] | None = None
     proxy: str | None = Field(default=None, max_length=500)
     use_playwright_fallback: bool = True
+    email_config: EmailConfig | None = None
 
     @model_validator(mode="after")
     def _check_source(self) -> CampaignCreate:
@@ -77,6 +78,7 @@ class TrialSubmitRequest(BaseModel):
     rules: list[QuestionRuleConfig] = Field(default_factory=list)
     spss_groups: list[SpssGroupConfig] = Field(default_factory=list)
     proxy: str | None = Field(default=None, max_length=500)
+    email_config: EmailConfig | None = None
     # True = chỉ mô phỏng, xem dữ liệu sẽ gửi (form mẫu luôn mô phỏng)
     dry_run: bool = False
 

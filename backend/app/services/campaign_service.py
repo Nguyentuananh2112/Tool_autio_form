@@ -86,7 +86,7 @@ def is_auto_paused(status: str, reason: str | None) -> bool:
 
 async def _resolve_target(payload: CampaignCreate, structure: ParsedFormStructure) -> int:
     if payload.data_source == DataSource.PROBABILITY:
-        generator = SurveyDataGenerator(structure, payload.rules, payload.spss_groups)
+        generator = SurveyDataGenerator(structure, payload.rules, payload.spss_groups, email_config=payload.email_config)
         try:
             await asyncio.to_thread(generator.validate)
         except GeneratorConfigError as exc:
@@ -128,6 +128,7 @@ async def create_campaign(session: AsyncSession, payload: CampaignCreate) -> Cam
         spss_groups=[group.model_dump(mode="json") for group in payload.spss_groups],
         excel_data=payload.excel_records if payload.data_source == DataSource.EXCEL else None,
         logic_map=logic.model_dump(mode="json") if logic else None,
+        email_config=payload.email_config.model_dump(mode="json") if payload.email_config else None,
         proxy_list=[payload.proxy.strip()] if payload.proxy and payload.proxy.strip() else [],
         use_playwright_fallback=payload.use_playwright_fallback,
     )

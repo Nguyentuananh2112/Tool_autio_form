@@ -14,7 +14,7 @@ from typing import Any
 import pandas as pd
 
 from app.models import SubmissionLog
-from app.schemas.form_schema import OTHER_OPTION_VALUE, ParsedFormStructure, ParsedQuestion, QuestionType
+from app.schemas.form_schema import OTHER_OPTION_VALUE, EmailCollectionMode, ParsedFormStructure, ParsedQuestion, QuestionType
 from app.services.spss_generator import numeric_codes
 
 META_COLUMNS = ("STT", "Thời điểm gửi", "Thành công", "Công cụ", "Mã HTTP", "Đường đi", "Lỗi")
@@ -74,13 +74,18 @@ def _meta(log: SubmissionLog, payload: dict[str, Any]) -> dict[str, Any]:
 
 def build_text_frame(structure: ParsedFormStructure, logs: Sequence[SubmissionLog]) -> pd.DataFrame:
     titles = _unique_titles(structure)
+    include_email = structure.email_collection == EmailCollectionMode.RESPONDER_INPUT
     rows = []
     for log in logs:
         row = _meta(log, log.payload_sent)
+        if include_email:
+            email_vals = _values(log.payload_sent, "emailAddress")
+            row["Email"] = email_vals[0] if email_vals else None
         for question in structure.questions:
             row[titles[question.entry_id]] = _text_value(question, log.payload_sent)
         rows.append(row)
-    return pd.DataFrame(rows, columns=[*META_COLUMNS, *titles.values()])
+    columns = [*META_COLUMNS, *(["Email"] if include_email else []), *titles.values()]
+    return pd.DataFrame(rows, columns=columns)
 
 
 def build_numeric_frame(structure: ParsedFormStructure, logs: Sequence[SubmissionLog]) -> pd.DataFrame:

@@ -10,12 +10,13 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from app.schemas.campaign_schema import QuestionRuleConfig, SpssGroupConfig, SpssGroupPreview
-from app.schemas.form_schema import ParsedFormStructure, ParsedQuestion
+from app.schemas.campaign_schema import EmailConfig, QuestionRuleConfig, SpssGroupConfig, SpssGroupPreview
+from app.schemas.form_schema import EmailCollectionMode, ParsedFormStructure, ParsedQuestion
 from app.schemas.logic_schema import LogicMap
 from app.services.humanize.humanizer import humanize_answers
 from app.services.spss.answers import Answer, GeneratedResponse
 from app.services.spss.columns import Column, ColumnBuilder, TextMutator
+from app.services.spss.email_gen import clean_custom_emails, generate_emails
 from app.services.spss.group_plan import GroupPlan, plan_group
 from app.services.spss.page_navigator import PageNavigator
 from app.services.spss.preview import build_group_preview
@@ -36,10 +37,12 @@ class SurveyDataGenerator:
         text_mutator: TextMutator | None = None,
         logic: LogicMap | None = None,
         humanize: bool = False,
+        email_config: EmailConfig | None = None,
     ) -> None:
         self.structure = structure
         # Câu tự luận gõ như người thật (kiểu gõ riêng của từng người — SPEC-022); tắt khi chỉ xem trước / test
         self._humanize = humanize
+        self._email_config = email_config
         rule_list = list(rules.values()) if isinstance(rules, Mapping) else list(rules or [])
         self._rules: dict[str, QuestionRuleConfig] = {rule.entry_id: rule for rule in rule_list}
         self._groups: list[SpssGroupConfig] = list(spss_groups or [])
@@ -91,6 +94,14 @@ class SurveyDataGenerator:
             if question.entry_id not in grouped:
                 validate_question(question, self._rules.get(question.entry_id), errors, warnings)
 
+        if (
+            self.structure.email_collection == EmailCollectionMode.RESPONDER_INPUT
+            and self._email_config
+            and self._email_config.mode == "CUSTOM"
+            and not clean_custom_emails(self._email_config.custom_emails)
+        ):
+            errors.append("Chế độ danh sách email riêng chưa có địa chỉ email hợp lệ nào.")
+
         if errors:
             raise GeneratorConfigError(errors)
         self._plans = plans
@@ -128,6 +139,7 @@ class SurveyDataGenerator:
                 )
 
         ordered_entries = [q.entry_id for q in self.structure.questions]
+        emails = self._build_emails(n)
         responses: list[GeneratedResponse] = []
         for i in range(n):
             raw: dict[str, Answer] = {
@@ -140,8 +152,22 @@ class SurveyDataGenerator:
             pages = self._navigator.page_history(raw)
             visited = set(pages)
             answers = {e: a for e, a in raw.items() if self._questions[e].page_index in visited}
-            responses.append(GeneratedResponse(sequence_number=i + 1, answers=answers, page_history=pages))
+            responses.append(
+                GeneratedResponse(sequence_number=i + 1, answers=answers, page_history=pages, email=emails[i] if emails else None)
+            )
         return responses
+
+    def _build_emails(self, n: int) -> list[str] | None:
+        if self.structure.email_collection != EmailCollectionMode.RESPONDER_INPUT:
+            return None
+        cfg = self._email_config
+        if cfg and cfg.mode == "CUSTOM":
+            custom = clean_custom_emails(cfg.custom_emails)
+            if not custom:
+                raise GeneratorConfigError(["Chế độ danh sách email riêng chưa có địa chỉ email hợp lệ nào."])
+            return generate_emails(n, self._columns.rng, custom_pool=custom)
+        domains = cfg.domains if cfg else None
+        return generate_emails(n, self._columns.rng, domains=domains)
 
     def build_page_history(self, answers: Mapping[str, Answer]) -> list[int]:
         return self._navigator.page_history(answers)

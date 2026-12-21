@@ -3,6 +3,7 @@
 export const OTHER_OPTION_VALUE = '__other_option__';
 
 export type NavigationAction = 'NEXT_PAGE' | 'SUBMIT' | 'GO_TO_PAGE';
+export type EmailCollectionMode = 'NONE' | 'VERIFIED' | 'RESPONDER_INPUT';
 
 export interface ParsedOption {
   label: string;
@@ -49,6 +50,8 @@ export interface ParsedFormStructure {
   questions: ParsedQuestion[];
   /** Câu kiểu app chưa điền được (VD tải tệp). Form lưu từ bản cũ có thể không có trường này. */
   unsupported_items?: UnsupportedItem[];
+  /** Chế độ thu thập email của Google Form (RISK-003). */
+  email_collection?: EmailCollectionMode;
 }
 
 export interface UnsupportedItem {

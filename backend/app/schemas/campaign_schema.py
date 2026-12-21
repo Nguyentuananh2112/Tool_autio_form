@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from datetime import date, time
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -106,6 +107,14 @@ class SpssGroupConfig(BaseModel):
         if self.r is None and self.alpha_target is None:
             raise ValueError("Cần cung cấp r hoặc alpha_target")
         return self
+
+
+class EmailConfig(BaseModel):
+    """Cấu hình sinh/nhập email cho form bật 'Thu thập email — Người trả lời nhập' (RISK-003)."""
+
+    mode: Literal["AUTO", "CUSTOM"] = "AUTO"
+    domains: list[str] = Field(default_factory=lambda: ["gmail.com"])
+    custom_emails: list[str] = Field(default_factory=list)
 
 
 class ScheduleMode(StrEnum):

@@ -36,6 +36,12 @@ export interface SpssGroupConfig {
   calibrate: boolean;
 }
 
+export interface EmailConfig {
+  mode: 'AUTO' | 'CUSTOM';
+  domains: string[];
+  custom_emails: string[];
+}
+
 export interface ScheduleConfig {
   mode: ScheduleMode;
   duration_minutes: number | null;
@@ -53,6 +59,7 @@ export interface CampaignCreate {
   excel_records: Record<string, unknown>[] | null;
   proxy: string | null;
   use_playwright_fallback: boolean;
+  email_config?: EmailConfig | null;
 }
 
 export interface CampaignRead {

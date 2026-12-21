@@ -59,6 +59,12 @@ class NavigationAction(StrEnum):
     GO_TO_PAGE = "GO_TO_PAGE"
 
 
+class EmailCollectionMode(StrEnum):
+    NONE = "NONE"
+    VERIFIED = "VERIFIED"  # yêu cầu đăng nhập Google (raw[1][10][6] == 2)
+    RESPONDER_INPUT = "RESPONDER_INPUT"  # người trả lời tự nhập emailAddress (raw[1][10][6] == 3)
+
+
 def decode_jump(code: int | None) -> tuple[NavigationAction, int | None]:
     """Chuyển mã rẽ nhánh thô thành (hành động, section_item_id đích)."""
     if code is None or code == 0 or code in (JUMP_NEXT_PAGE, JUMP_UNCONFIRMED):
@@ -150,6 +156,8 @@ class ParsedFormStructure(BaseModel):
     questions: list[ParsedQuestion]
     # Mặc định rỗng để đọc được cấu trúc đã lưu từ phiên bản cũ
     unsupported_items: list[UnsupportedItem] = Field(default_factory=list)
+    # Chế độ thu thập email của Google Form (RISK-003)
+    email_collection: EmailCollectionMode = EmailCollectionMode.NONE
 
     @property
     def blocking_unsupported(self) -> list[UnsupportedItem]:

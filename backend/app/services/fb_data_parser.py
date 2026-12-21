@@ -11,6 +11,7 @@ from app.schemas.form_schema import (
     OTHER_OPTION_VALUE,
     PAGE_BREAK_TYPE_ID,
     QUESTION_TYPE_NAMES,
+    EmailCollectionMode,
     NavigationAction,
     ParsedFormStructure,
     ParsedOption,
@@ -228,6 +229,16 @@ def parse_fb_public_load_data(
     raw_data: list[Any], *, view_url: str, submit_url: str, fbzx: str | None
 ) -> ParsedFormStructure:
     form_info = raw_data[1]
+    # raw_data[1][10][6]: 1 = không thu thập, 2 = đã xác minh (bắt đăng nhập), 3 = người trả lời tự nhập (RISK-003)
+    email_code = _as_int(_safe_get(form_info, 10, 6))
+    if email_code == 2:
+        raise FormRequiresLoginError(
+            "Biểu mẫu đang bật chế độ 'Thu thập email đã xác minh' (yêu cầu đăng nhập Google). "
+            "Nếu bạn là chủ form, hãy vào Cài đặt của Google Form → Câu trả lời → Thu thập địa chỉ email "
+            "→ đổi sang 'Người trả lời nhập' hoặc 'Không thu thập', rồi phân tích lại."
+        )
+    email_collection = EmailCollectionMode.RESPONDER_INPUT if email_code == 3 else EmailCollectionMode.NONE
+
     title = (
         _clean_text(_safe_get(form_info, 8))
         or _clean_text(_safe_get(raw_data, 3))
@@ -315,4 +326,5 @@ def parse_fb_public_load_data(
         sections=sections,
         questions=questions,
         unsupported_items=unsupported,
+        email_collection=email_collection,
     )

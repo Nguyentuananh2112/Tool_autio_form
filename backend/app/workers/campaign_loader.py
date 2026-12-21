@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models import Campaign, DataSource, QuestionRule, SubmissionLog
-from app.schemas.campaign_schema import QuestionRuleConfig, ScheduleConfig, SpssGroupConfig
+from app.schemas.campaign_schema import EmailConfig, QuestionRuleConfig, ScheduleConfig, SpssGroupConfig
 from app.schemas.excel_schema import ConversionReport
 from app.schemas.form_schema import ParsedFormStructure
 from app.services.excel_mapper import records_to_responses
@@ -78,6 +78,7 @@ async def load_plan(session: AsyncSession, campaign_id: uuid.UUID) -> CampaignPl
             text_mutator=micro_mutate,
             logic=LogicMap.model_validate(campaign.logic_map) if campaign.logic_map else None,
             humanize=True,
+            email_config=EmailConfig.model_validate(campaign.email_config) if campaign.email_config else None,
         )
         responses = await asyncio.to_thread(generator.generate, campaign.total_target)
 

@@ -3,6 +3,7 @@ import type {
   CampaignCreate,
   CampaignRead,
   CampaignSummary,
+  EmailConfig,
   QuestionDistribution,
   QuestionRuleConfig,
   SpssGroupConfig,
@@ -102,7 +103,7 @@ export const campaignsApi = {
   create: (payload: CampaignCreate) => request(() => api.post<CampaignRead>('/campaigns', payload)),
   remove: (id: string) => request(() => api.delete<void>(`/campaigns/${id}`)),
   previewSpss: (payload: PreviewPayload) => request(() => api.post<SpssPreviewResponse>('/campaigns/preview-spss', payload)),
-  trialSubmit: (payload: Omit<PreviewPayload, 'sample_size'> & { proxy: string | null; dry_run: boolean }) =>
+  trialSubmit: (payload: Omit<PreviewPayload, 'sample_size'> & { proxy: string | null; email_config?: EmailConfig | null; dry_run: boolean }) =>
     request(() => api.post<TrialSubmitResponse>('/campaigns/trial-submit', payload)),
   start: (id: string) => request(() => api.post<CampaignRead>(`/campaigns/${id}/start`)),
   pause: (id: string) => request(() => api.post<CampaignRead>(`/campaigns/${id}/pause`)),

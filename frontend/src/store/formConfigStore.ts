@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { AdvisorAppliedMeta } from '@/types/advisor';
-import type { DataSource, QuestionRuleConfig, ScheduleConfig, SpssGroupConfig } from '@/types/campaign';
+import type { DataSource, EmailConfig, QuestionRuleConfig, ScheduleConfig, SpssGroupConfig } from '@/types/campaign';
 
 export interface AdvisorUndoSnapshot {
   rules: Record<string, QuestionRuleConfig>;
@@ -21,6 +21,7 @@ export interface FormConfig {
   schedule: ScheduleConfig;
   proxy: string;
   useFallback: boolean;
+  emailConfig?: EmailConfig;
   advisorMeta?: AdvisorAppliedMeta | null;
   advisorUndo?: AdvisorUndoSnapshot | null;
 }

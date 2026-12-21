@@ -8,6 +8,7 @@ import { ErrorAlert } from '@/components/ui/Alert';
 import { Spinner } from '@/components/ui/EmptyState';
 import { AutoConfigBanner } from '@/components/workspace/advisor/AutoConfigBanner';
 import { AutoConfigDialog } from '@/components/workspace/advisor/AutoConfigDialog';
+import { EmailConfigCard } from '@/components/workspace/EmailConfigCard';
 import { ExcelImportPanel } from '@/components/workspace/excel/ExcelImportPanel';
 import { MissingConfigAlert } from '@/components/workspace/MissingConfigAlert';
 import { PageRail } from '@/components/workspace/PageRail';
@@ -65,6 +66,7 @@ function WorkspaceBody({ form }: { form: FormDetail }) {
           {tab === 'weights' && (
             <>
               {config.dataSource !== 'EXCEL' && <AutoConfigBanner form={form} onOpen={() => setAdvisorOpen(true)} />}
+              {config.dataSource !== 'EXCEL' && <EmailConfigCard formId={form.id} structure={form.structure} />}
               {config.dataSource !== 'EXCEL' && <MissingConfigAlert formId={form.id} structure={form.structure} readiness={readiness} />}
               <QuestionFilterBar active={filter} counts={filterCounts} onChange={setFilter} />
               <QuestionList

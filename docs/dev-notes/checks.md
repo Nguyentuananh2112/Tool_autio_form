@@ -22,9 +22,9 @@
 
 ## Kiểm tra parser với form thật
 - [x] Rẽ nhánh: sang phần X / tiếp tục / nộp (CONF-001) — xác nhận 2026-11-02
-- [x] Grid trắc nghiệm — [ ] checkbox grid (`row[11]`)
-- [x] Mục khác (Other), Linear scale 1–5 và 1–10 — [ ] Dropdown, Date, Time
-- [ ] Form thu thập email (RISK-003) — form thật đầu tiên không bật
+- [x] Grid trắc nghiệm — [x] checkbox grid (`row[11] == [1]`) — xác nhận 2026-12-21
+- [x] Mục khác (Other), Linear scale 1–5 và 1–10 — [x] Dropdown rẽ nhánh, Date, Time — xác nhận 2026-12-21 (10/10 HTTPX + 2/2 Playwright)
+- [x] Form thu thập email (`RISK-003`, `raw[1][10][6] == 3`) — xác nhận 2026-12-21 (10/10 HTTPX + 2/2 Playwright)
 
 ## 2026-11-03 — Chạy thật 100 phản hồi (bản sao form Tiki, chỉ để thử)
 - 100/100 gửi thành công, 0 lỗi, ~15,6 phút (lịch 15 phút, 1 luồng); log backend sạch.

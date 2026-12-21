@@ -23,6 +23,7 @@ export function useCampaignActions(formId: string, formTitle: string, config: Fo
         rules: Object.values(config.rules),
         spss_groups: config.groups,
         proxy: config.proxy.trim() || null,
+        email_config: config.emailConfig ?? null,
         dry_run: dryRun,
       }));
     } catch (err) {

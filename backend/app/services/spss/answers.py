@@ -24,6 +24,7 @@ class GeneratedResponse:
     sequence_number: int
     answers: dict[str, Answer]
     page_history: list[int] = field(default_factory=lambda: [0])
+    email: str | None = None
 
     @property
     def page_history_str(self) -> str:
@@ -33,6 +34,8 @@ class GeneratedResponse:
 def build_payload_tuples(response: GeneratedResponse, fbzx: str | None) -> list[tuple[str, str]]:
     """Đóng gói thành list[tuple] cho POST /formResponse (Mục 5.4.A)."""
     payload: list[tuple[str, str]] = []
+    if response.email:
+        payload.append(("emailAddress", response.email))
     for entry_id, answer in response.answers.items():
         key = f"entry.{entry_id}"
         if answer.kind == ANSWER_KIND_DATE:

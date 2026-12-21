@@ -68,6 +68,8 @@ class Campaign(Base):
     logic_map: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     # Lý do của trạng thái hiện tại (VD tự tạm dừng vì Google từ chối) — giữ được sau khi tắt mở app
     status_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Cấu hình sinh/nhập email cho form bật thu thập email (RISK-003)
+    email_config: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     proxy_list: Mapped[list[str]] = mapped_column(
         JSON, nullable=False, default=list, server_default=text("'[]'")
     )
