@@ -3,6 +3,15 @@
 Mỗi bản phát hành cần một mục `## [X.Y.Z]` ở đây — nội dung mục này hiện trong hộp thoại "Có phiên bản mới" của app.
 Viết bằng lời thường cho người dùng, mỗi dòng một thay đổi.
 
+## [0.2.0] - 2026-12-21
+
+- Hỗ trợ Form bật "Thu thập email (Người trả lời nhập)": tự sinh email tiếng Việt tự nhiên không trùng nhau (tùy chỉnh đuôi @gmail.com / đuôi trường) hoặc dán danh sách email riêng; tự phát hiện và hướng dẫn rõ nếu form đang yêu cầu đăng nhập Google.
+- Tự đọc và tuân thủ quy tắc kiểm tra dữ liệu của Google Form (Checkbox chọn ít nhất/tối đa/đúng N mục, câu nhập Số trong khoảng, độ dài tối thiểu/tối đa ký tự, Email/URL), giảm mạnh lỗi từ chối lúc gửi.
+- Xuất dữ liệu SPSS chuyên sâu: file Excel thêm Sheet 3 "Codebook & Thống kê" (quy ước mã số, trung bình, độ lệch chuẩn, Cronbach's Alpha thực tế) và thêm nút "Xuất SPSS (.sav)" giữ nguyên nhãn tiếng Việt UTF-8 mở thẳng bằng IBM SPSS.
+- Chia sẻ cấu hình trong nhóm: thêm nút "Xuất cấu hình" và "Nhập cấu hình" (.json), tự so khớp thông minh kể cả khi nạp từ bản sao form sang form gốc khác entry_id (không bao giờ xuất proxy hay API key).
+- Thêm tùy chọn "Tránh gửi giờ khuya (00:00 – 06:00)" trong chế độ Rải đều tự nhiên; nâng cấp nút sinh hàng loạt câu tự luận bằng Gemini có nút Dừng an toàn.
+- Cập nhật Tour hướng dẫn & Trang Hướng dẫn khớp đầy đủ tính năng mới, kiểm chứng thực tế Checkbox Grid / Dropdown rẽ nhánh / Date / Time, và tự động sao lưu cơ sở dữ liệu trước khi nâng cấp phiên bản.
+
 ## [0.1.4] - 2026-12-19
 
 - Sửa lỗi tự cập nhật: sau khi bấm "Để sau" hoặc đóng hộp thoại có bản mới, mục Cài đặt vẫn luôn hiển thị bản cập nhật và nút "Kiểm tra cập nhật ngay" mở lại ngay hộp thoại thay vì báo nhầm "đang dùng phiên bản mới nhất".
