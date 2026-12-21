@@ -41,7 +41,8 @@ export function CampaignHeader({ campaign, controls }: { campaign: CampaignRead;
             <RotateCcw aria-hidden className="size-4" />Tạo thêm phản hồi
           </Button>
         )}
-        <Button onClick={() => void controls.exportData('xlsx')} loading={controls.busy === 'export'}><Download aria-hidden className="size-4" />Xuất dữ liệu cho SPSS</Button>
+        <Button onClick={() => void controls.exportData('xlsx')} loading={controls.busy === 'export'}><Download aria-hidden className="size-4" />Xuất Excel</Button>
+        <Button onClick={() => void controls.exportData('sav')} loading={controls.busy === 'export'}><Download aria-hidden className="size-4" />Xuất SPSS (.sav)</Button>
         {campaign.is_active && (
           <Button variant="danger" onClick={() => void controls.stop()} loading={controls.busy === 'stop'}>Dừng hẳn</Button>
         )}

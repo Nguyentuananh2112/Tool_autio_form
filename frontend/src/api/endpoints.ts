@@ -113,7 +113,7 @@ export const campaignsApi = {
   distribution: (id: string) => request(() => api.get<QuestionDistribution[]>(`/campaigns/${id}/distribution`)),
   summary: (id: string) => request(() => api.get<CampaignSummary>(`/campaigns/${id}/summary`)),
   retryFailed: (id: string) => request(() => api.post<{ retried: number; campaign: CampaignRead }>(`/campaigns/${id}/retry-failed`)),
-  exportUrl: (id: string, format: 'xlsx' | 'csv') => `/campaigns/${id}/export?format=${format}`,
-  exportFile: (id: string, format: 'xlsx' | 'csv') =>
+  exportUrl: (id: string, format: 'xlsx' | 'csv' | 'sav') => `/campaigns/${id}/export?format=${format}`,
+  exportFile: (id: string, format: 'xlsx' | 'csv' | 'sav') =>
     request(() => api.get<Blob>(`/campaigns/${id}/export`, { params: { format }, responseType: 'blob' })),
 };

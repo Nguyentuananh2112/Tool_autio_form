@@ -28,6 +28,7 @@ ARGS = [
     "--collect-submodules", "uvicorn",
     "--collect-submodules", "keyring.backends",
     "--collect-data", "playwright",  # driver Node của Playwright (Chromium tải riêng khi cần — RISK-006)
+    "--collect-all", "pyreadstat",  # thư viện xuất file SPSS .sav (ReadStat DLL)
     "--hidden-import", "aiosqlite",
     "--copy-metadata", "google-genai",
     "--copy-metadata", "keyring",

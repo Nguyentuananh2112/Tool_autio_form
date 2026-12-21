@@ -9,11 +9,12 @@ from datetime import date, time, timedelta
 import numpy as np
 
 from app.schemas.campaign_schema import QuestionRuleConfig, RuleStrategy
-from app.schemas.form_schema import OTHER_OPTION_VALUE, ParsedQuestion, QuestionType
+from app.schemas.form_schema import OTHER_OPTION_VALUE, ParsedQuestion, QuestionType, QuestionValidation, ValidationKind
 from app.schemas.logic_schema import AttitudeItem, TextSentiment
 from app.services.logic.attitude import copula_picks, item_latent, pool_for, sentiment_of
 from app.services.logic.ordering import ordered_values
 from app.services.spss.answers import ANSWER_KIND_CHOICE, ANSWER_KIND_DATE, ANSWER_KIND_TEXT, ANSWER_KIND_TIME, Answer
+from app.services.spss.email_gen import generate_emails
 from app.services.spss.group_plan import GroupPlan, sample_group_codes
 from app.services.spss.scales import numeric_codes
 from app.services.spss.validation import resolve_weights
@@ -74,7 +75,7 @@ class ColumnBuilder:
 
         mask = self._answer_mask(question, rule, n)
         if question.is_text:
-            return self._text(rule, mask, logic)
+            return self._text(question, rule, mask, logic)
         if question.type_id == QuestionType.DATE:
             return self._date(rule, mask)
         if question.type_id == QuestionType.TIME:
@@ -140,11 +141,13 @@ class ColumnBuilder:
         other_pool = rule.other_text_pool if rule else []
         fillable = np.array([not (o.is_other and not other_pool) for o in options])
 
-        min_checked = rule.min_checked if rule else 0
+        val = question.validation
+        min_checked = rule.min_checked if rule and rule.min_checked > 0 else (val.min_checked or 0 if val else 0)
         if question.is_required:
             min_checked = max(min_checked, 1)
         min_checked = min(min_checked, int(fillable.sum()))
-        max_checked = min(rule.max_checked if rule and rule.max_checked else k, k)
+        raw_max = (rule.max_checked if rule and rule.max_checked else None) or (val.max_checked if val else None)
+        max_checked = min(raw_max if raw_max else k, k)
         max_checked = max(max_checked, min_checked)
 
         selected = self._rng.uniform(0.0, 100.0, size=(n, k)) < probabilities  # 0% không bao giờ, 100% luôn chọn
@@ -181,19 +184,60 @@ class ColumnBuilder:
             return [hits[0]]
         return [j for j in chosen if options[j].value not in exclusive]
 
-    def _text(self, rule: QuestionRuleConfig | None, mask: np.ndarray, logic: LogicInput | None) -> Column:
+    def _text(
+        self, question: ParsedQuestion, rule: QuestionRuleConfig | None, mask: np.ndarray, logic: LogicInput | None
+    ) -> Column:
         pool = rule.text_pool if rule else []
+        val = question.validation
         if not pool:
+            if val is not None:
+                return self._validated_text(val, mask)
             return [None] * mask.size
         if logic is None or logic.text_labels is None or logic.factor is None:
-            return [Answer(values=[self.pick_text(pool)], kind=ANSWER_KIND_TEXT) if mask[i] else None for i in range(mask.size)]
+            return [
+                Answer(values=[self._fit_length(self.pick_text(pool), val)], kind=ANSWER_KIND_TEXT) if mask[i] else None
+                for i in range(mask.size)
+            ]
         labels = logic.text_labels
         pools = {sentiment: pool_for(pool, labels, sentiment) for sentiment in TextSentiment}
         return [
-            Answer(values=[self.pick_text(pools[sentiment_of(float(logic.factor[i]))])], kind=ANSWER_KIND_TEXT)
+            Answer(values=[self._fit_length(self.pick_text(pools[sentiment_of(float(logic.factor[i]))]), val)], kind=ANSWER_KIND_TEXT)
             if mask[i] else None
             for i in range(mask.size)
         ]
+
+    def _validated_text(self, val: QuestionValidation, mask: np.ndarray) -> Column:
+        n = mask.size
+        if val.kind == ValidationKind.NUMBER:
+            lo = val.min_value if val.min_value is not None else (val.max_value - 20.0 if val.max_value is not None else 1.0)
+            hi = val.max_value if val.max_value is not None else (lo + 20.0)
+            if hi < lo:
+                hi = lo
+            if val.integer_only:
+                picks = self._rng.integers(int(np.ceil(lo)), max(int(np.ceil(lo)), int(np.floor(hi))) + 1, size=n)
+                return [Answer(values=[str(int(picks[i]))], kind=ANSWER_KIND_TEXT) if mask[i] else None for i in range(n)]
+            picks = self._rng.uniform(lo, hi, size=n)
+            return [Answer(values=[f"{picks[i]:.1f}"], kind=ANSWER_KIND_TEXT) if mask[i] else None for i in range(n)]
+        if val.kind == ValidationKind.EMAIL:
+            emails = generate_emails(n, self._rng)
+            return [Answer(values=[emails[i]], kind=ANSWER_KIND_TEXT) if mask[i] else None for i in range(n)]
+        if val.kind == ValidationKind.URL:
+            return [Answer(values=[f"https://example.com/item-{i + 1}"], kind=ANSWER_KIND_TEXT) if mask[i] else None for i in range(n)]
+        return [None] * n
+
+    @staticmethod
+    def _fit_length(text: str, val: QuestionValidation | None) -> str:
+        if val is None or val.kind != ValidationKind.LENGTH:
+            return text
+        if val.max_length and len(text) > val.max_length:
+            text = text[: val.max_length].rstrip()
+        if val.min_length and len(text) < val.min_length:
+            pad = " (đã trả lời)"
+            while len(text) < val.min_length:
+                text = f"{text}{pad}"
+            if val.max_length and len(text) > val.max_length:
+                text = text[: val.max_length]
+        return text
 
     def _date(self, rule: QuestionRuleConfig | None, mask: np.ndarray) -> Column:
         end = rule.date_end if rule and rule.date_end else date.today()

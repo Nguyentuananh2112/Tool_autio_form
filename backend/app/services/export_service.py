@@ -115,9 +115,15 @@ def to_csv_bytes(frame: pd.DataFrame) -> bytes:
     return frame.to_csv(index=False).encode("utf-8-sig")
 
 
-def to_xlsx_bytes(text_frame: pd.DataFrame, numeric_frame: pd.DataFrame) -> bytes:
+def to_xlsx_bytes(
+    text_frame: pd.DataFrame,
+    numeric_frame: pd.DataFrame,
+    codebook_frame: pd.DataFrame | None = None,
+) -> bytes:
     buffer = io.BytesIO()
     with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
         text_frame.to_excel(writer, sheet_name="Dữ liệu", index=False)
         numeric_frame.to_excel(writer, sheet_name="SPSS (mã số)", index=False)
+        if codebook_frame is not None and not codebook_frame.empty:
+            codebook_frame.to_excel(writer, sheet_name="Codebook & Thống kê", index=False)
     return buffer.getvalue()

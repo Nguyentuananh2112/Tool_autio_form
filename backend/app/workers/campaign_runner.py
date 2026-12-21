@@ -14,6 +14,7 @@ import uuid
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Protocol
 
 import numpy as np
@@ -33,7 +34,7 @@ from app.workers.http_submitter import HttpSubmitter
 from app.workers.playwright_fallback import FallbackUnavailableError, PlaywrightSubmitter
 from app.workers.rate_guard import RateGuard
 from app.workers.simulated_submitter import SimulatedSubmitter
-from app.workers.scheduler import poisson_delays, remaining_duration_seconds
+from app.workers.scheduler import poisson_delays, quiet_wait_seconds, remaining_duration_seconds
 from app.workers.submission_types import RETRYABLE_KINDS, OutcomeKind, SubmitOutcome, payload_to_json
 
 logger = logging.getLogger(__name__)
@@ -182,6 +183,19 @@ class CampaignRunner:
             if not await self._checkpoint() or not await self.control.sleep(self.guard.remaining_cooldown(self.clock())):
                 self._queue.appendleft(item)
                 return
+            if self.plan and self.plan.schedule.mode == ScheduleMode.SCHEDULED and self.plan.schedule.avoid_night_hours:
+                jitter = float(np.random.default_rng().uniform(180.0, 900.0))
+                night_wait = quiet_wait_seconds(
+                    datetime.now().astimezone(),
+                    self.plan.schedule.quiet_start_hour,
+                    self.plan.schedule.quiet_end_hour,
+                    jitter_seconds=jitter,
+                )
+                if night_wait > 0:
+                    logger.info("Chiến dịch %s tạm nghỉ qua giờ khuya %.0f giây", self.campaign_id, night_wait)
+                    if not await self.control.sleep(night_wait):
+                        self._queue.appendleft(item)
+                        return
 
             outcome = await self._submit(item.response)
             if outcome.kind == OutcomeKind.BLOCKED:

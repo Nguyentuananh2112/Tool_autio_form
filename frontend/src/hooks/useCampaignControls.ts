@@ -23,7 +23,7 @@ export function useCampaignControls(campaignId: string, onChanged: (campaign: Ca
     }
   };
 
-  const exportData = async (format: 'xlsx' | 'csv') => {
+  const exportData = async (format: 'xlsx' | 'csv' | 'sav') => {
     setBusy('export');
     setError(null);
     try {

@@ -14,6 +14,7 @@ from app.api.errors import ConflictError
 from sqlalchemy.orm import selectinload
 
 from app.models import Campaign, CampaignStatus, SubmissionLog
+from app.schemas.campaign_schema import SpssGroupConfig
 from app.schemas.campaign_api import (
     CampaignRead,
     CampaignSummary,
@@ -22,7 +23,7 @@ from app.schemas.campaign_api import (
     TrialSubmitRequest,
     TrialSubmitResponse,
 )
-from app.services import campaign_service, export_service
+from app.services import campaign_service, export_service, spss_export
 from app.services.campaign_summary import build_summary
 from app.services.distribution_service import QuestionDistribution, build_distributions
 from app.services.logic_service import stored_logic
@@ -141,7 +142,7 @@ async def distribution(campaign_id: uuid.UUID, session: DbSession) -> list[Quest
 
 @router.get("/{campaign_id}/export")
 async def export(
-    campaign_id: uuid.UUID, session: DbSession, format: Literal["xlsx", "csv"] = "xlsx"
+    campaign_id: uuid.UUID, session: DbSession, format: Literal["xlsx", "csv", "sav"] = "xlsx"
 ) -> Response:
     campaign = await campaign_service.get_campaign(session, campaign_id)
     structure = campaign_service.structure_of(campaign.form)
@@ -149,17 +150,25 @@ async def export(
         select(SubmissionLog).where(SubmissionLog.campaign_id == campaign_id).order_by(SubmissionLog.sequence_number)
     )
     rows = list(result.scalars().all())
+    groups = [SpssGroupConfig.model_validate(g) for g in (campaign.spss_groups or [])]
 
     def build() -> bytes:
+        if format == "sav":
+            return spss_export.to_sav_bytes(structure, rows)
         text_frame = export_service.build_text_frame(structure, rows)
         if format == "csv":
             return export_service.to_csv_bytes(text_frame)
-        return export_service.to_xlsx_bytes(text_frame, export_service.build_numeric_frame(structure, rows))
+        codebook = spss_export.build_codebook_frame(structure, rows, groups)
+        return export_service.to_xlsx_bytes(text_frame, export_service.build_numeric_frame(structure, rows), codebook)
 
     content = await asyncio.to_thread(build)
-    media = "text/csv" if format == "csv" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    media_map = {
+        "csv": "text/csv",
+        "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "sav": "application/octet-stream",
+    }
     return Response(
-        content=content, media_type=media,
+        content=content, media_type=media_map[format],
         headers={"Content-Disposition": f'attachment; filename="campaign-{campaign_id}.{format}"'},
     )
 

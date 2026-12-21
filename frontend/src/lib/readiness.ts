@@ -24,6 +24,8 @@ function questionIssue(question: ParsedQuestion, rule: QuestionRuleConfig | unde
   if (rule?.strategy === 'SKIP') return question.is_required ? 'câu bắt buộc không thể bỏ qua' : null;
   if (rule?.strategy === 'FIXED') return null;
   if (isText(question)) {
+    const autoKind = question.validation?.kind;
+    if (autoKind === 'NUMBER' || autoKind === 'EMAIL' || autoKind === 'URL') return null;
     return question.is_required && !(rule?.text_pool && rule.text_pool.length > 0) ? 'chưa có câu trả lời mẫu' : null;
   }
   const otherWeight = rule?.weights?.[OTHER_OPTION_VALUE] ?? 0;

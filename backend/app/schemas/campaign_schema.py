@@ -126,6 +126,10 @@ class ScheduleConfig(BaseModel):
     mode: ScheduleMode = ScheduleMode.BURST
     duration_minutes: float | None = Field(default=None, gt=0, le=60 * 24 * 30)
     concurrency: int = Field(default=10, ge=1, le=200)
+    # Tránh gửi giữa đêm (mặc định 00:00 → 06:00 theo giờ máy — Đợt 2 #5)
+    avoid_night_hours: bool = False
+    quiet_start_hour: int = Field(default=0, ge=0, le=23)
+    quiet_end_hour: int = Field(default=6, ge=0, le=23)
 
     @model_validator(mode="after")
     def _check_duration(self) -> ScheduleConfig:

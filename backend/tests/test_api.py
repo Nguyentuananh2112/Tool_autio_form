@@ -107,7 +107,9 @@ async def test_run_campaign_end_to_end(client: httpx.AsyncClient, http: FakeHttp
 
     xlsx = await client.get(f"{API}/campaigns/{campaign['id']}/export")
     sheets = pd.read_excel(io.BytesIO(xlsx.content), sheet_name=None)
-    assert set(sheets) == {"Dữ liệu", "SPSS (mã số)"} and len(sheets["Dữ liệu"]) == 5
+    assert set(sheets) == {"Dữ liệu", "SPSS (mã số)", "Codebook & Thống kê"} and len(sheets["Dữ liệu"]) == 5
+    sav = await client.get(f"{API}/campaigns/{campaign['id']}/export?format=sav")
+    assert sav.status_code == 200 and len(sav.content) > 100
     csv = await client.get(f"{API}/campaigns/{campaign['id']}/export", params={"format": "csv"})
     assert csv.content.startswith("﻿".encode()) and "Giới tính" in csv.content.decode("utf-8-sig")
 

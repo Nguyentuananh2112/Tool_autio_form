@@ -4,6 +4,19 @@ export const OTHER_OPTION_VALUE = '__other_option__';
 
 export type NavigationAction = 'NEXT_PAGE' | 'SUBMIT' | 'GO_TO_PAGE';
 export type EmailCollectionMode = 'NONE' | 'VERIFIED' | 'RESPONDER_INPUT';
+export type ValidationKind = 'NUMBER' | 'LENGTH' | 'CHECKBOX' | 'EMAIL' | 'URL' | 'REGEX';
+
+export interface QuestionValidation {
+  kind: ValidationKind;
+  min_value?: number | null;
+  max_value?: number | null;
+  integer_only?: boolean;
+  min_length?: number | null;
+  max_length?: number | null;
+  min_checked?: number | null;
+  max_checked?: number | null;
+  custom_error?: string | null;
+}
 
 export interface ParsedOption {
   label: string;
@@ -37,6 +50,7 @@ export interface ParsedQuestion {
   grid_title: string | null;
   row_label: string | null;
   is_multi_select: boolean;
+  validation?: QuestionValidation | null;
 }
 
 export interface ParsedFormStructure {

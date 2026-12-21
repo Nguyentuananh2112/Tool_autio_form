@@ -65,6 +65,29 @@ class EmailCollectionMode(StrEnum):
     RESPONDER_INPUT = "RESPONDER_INPUT"  # người trả lời tự nhập emailAddress (raw[1][10][6] == 3)
 
 
+class ValidationKind(StrEnum):
+    NUMBER = "NUMBER"
+    LENGTH = "LENGTH"
+    CHECKBOX = "CHECKBOX"
+    EMAIL = "EMAIL"
+    URL = "URL"
+    REGEX = "REGEX"
+
+
+class QuestionValidation(BaseModel):
+    """Quy tắc kiểm tra dữ liệu gốc của câu hỏi trong Google Form (meta[4])."""
+
+    kind: ValidationKind
+    min_value: float | None = None
+    max_value: float | None = None
+    integer_only: bool = True
+    min_length: int | None = None
+    max_length: int | None = None
+    min_checked: int | None = None
+    max_checked: int | None = None
+    custom_error: str | None = None
+
+
 def decode_jump(code: int | None) -> tuple[NavigationAction, int | None]:
     """Chuyển mã rẽ nhánh thô thành (hành động, section_item_id đích)."""
     if code is None or code == 0 or code in (JUMP_NEXT_PAGE, JUMP_UNCONFIRMED):
@@ -112,6 +135,8 @@ class ParsedQuestion(BaseModel):
     row_label: str | None = None
     # True với Checkbox và Checkbox Grid
     is_multi_select: bool = False
+    # Ràng buộc kiểm tra dữ liệu gốc của Google Form (mặc định None để tương thích DB cũ)
+    validation: QuestionValidation | None = None
 
     @property
     def has_other(self) -> bool:

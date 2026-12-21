@@ -23,6 +23,7 @@ from app.schemas.form_schema import (
     decode_jump,
 )
 from app.services.form_errors import FormRequiresLoginError, FormStructureError
+from app.services.validation_parser import parse_question_validation
 
 logger = logging.getLogger(__name__)
 
@@ -186,6 +187,7 @@ def _parse_simple_question(
         scale_low_label=scale_low,
         scale_high_label=scale_high,
         is_multi_select=type_id == QuestionType.CHECKBOX,
+        validation=parse_question_validation(_safe_get(meta, 4)),
     )
 
 

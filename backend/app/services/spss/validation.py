@@ -5,7 +5,11 @@ from __future__ import annotations
 import numpy as np
 
 from app.schemas.campaign_schema import QuestionRuleConfig, RuleStrategy
-from app.schemas.form_schema import OTHER_OPTION_VALUE, ParsedOption, ParsedQuestion, QuestionType
+from app.schemas.form_schema import OTHER_OPTION_VALUE, ParsedOption, ParsedQuestion, QuestionType, ValidationKind
+
+AUTO_VALIDATED_TEXT_KINDS: frozenset[ValidationKind] = frozenset(
+    {ValidationKind.NUMBER, ValidationKind.EMAIL, ValidationKind.URL}
+)
 
 DEFAULT_CHECKBOX_PROBABILITY = 50.0
 MIN_DEFAULT_CHECKBOX_PROBABILITY = 5.0
@@ -18,11 +22,16 @@ def default_checkbox_probability(question: ParsedQuestion, rule: QuestionRuleCon
     ô thay đổi tự nhiên. Nếu cứ 50% mỗi ô với 11 lựa chọn, gần như mọi phản hồi bị cắt về đúng N ô
     (phát hiện khi chạy thật 100 phản hồi — dev-notes BUG-014).
     """
-    max_checked = rule.max_checked if rule else None
+    max_checked = (rule.max_checked if rule and rule.max_checked else None) or (
+        question.validation.max_checked if question.validation else None
+    )
     fillable = sum(1 for option in question.options if not option.is_other)
     if not max_checked or fillable == 0:
         return DEFAULT_CHECKBOX_PROBABILITY
-    min_checked = max(rule.min_checked if rule else 0, 1 if question.is_required else 0)
+    base_min = rule.min_checked if rule and rule.min_checked > 0 else (
+        question.validation.min_checked or 0 if question.validation else 0
+    )
+    min_checked = max(base_min, 1 if question.is_required else 0)
     expected = (min(min_checked, max_checked) + max_checked) / 2
     percent = round(100.0 * expected / fillable, 1)
     return float(min(max(percent, MIN_DEFAULT_CHECKBOX_PROBABILITY), DEFAULT_CHECKBOX_PROBABILITY))
@@ -109,6 +118,8 @@ def validate_question(
         return
     if question.is_text:
         if not (rule and rule.text_pool):
+            if question.validation and question.validation.kind in AUTO_VALIDATED_TEXT_KINDS:
+                return
             if question.is_required:
                 errors.append(f"{label} là câu tự luận bắt buộc nhưng chưa có câu trả lời mẫu (text_pool / AI pool).")
             else:

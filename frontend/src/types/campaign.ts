@@ -46,6 +46,9 @@ export interface ScheduleConfig {
   mode: ScheduleMode;
   duration_minutes: number | null;
   concurrency: number;
+  avoid_night_hours?: boolean;
+  quiet_start_hour?: number;
+  quiet_end_hour?: number;
 }
 
 export interface CampaignCreate {

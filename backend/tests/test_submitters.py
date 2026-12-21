@@ -1,3 +1,4 @@
+from datetime import datetime
 from urllib.parse import parse_qsl, urlsplit
 
 import httpx
@@ -9,7 +10,7 @@ from app.services.spss_generator import Answer, GeneratedResponse, build_payload
 from app.workers.http_submitter import HttpSubmitter, parse_retry_after
 from app.workers.playwright_fallback import build_prefill_url
 from app.workers.rate_guard import RateGuard
-from app.workers.scheduler import poisson_delays, remaining_duration_seconds
+from app.workers.scheduler import poisson_delays, quiet_wait_seconds, remaining_duration_seconds
 from app.workers.submission_types import OutcomeKind, payload_to_json
 from tests.fixtures.sample_form import FINAL_URL, build_html
 
@@ -92,6 +93,12 @@ def test_poisson_delays_match_duration() -> None:
     delays = poisson_delays(500, 7200.0, np.random.default_rng(1))
     assert len(delays) == 500 and delays.sum() == pytest.approx(7200.0)
     assert remaining_duration_seconds(120, 500, 250) == pytest.approx(3600.0)
+
+
+def test_quiet_wait_seconds_tranh_gio_khuya() -> None:
+    assert quiet_wait_seconds(datetime(2026, 12, 21, 10, 30), 0, 6) == 0.0
+    assert quiet_wait_seconds(datetime(2026, 12, 21, 2, 0), 0, 6) == pytest.approx(4 * 3600.0)
+    assert quiet_wait_seconds(datetime(2026, 12, 21, 23, 30), 23, 6, jitter_seconds=300.0) == pytest.approx(6.5 * 3600.0 + 300.0)
 
 
 def test_rate_guard_slows_down_then_pauses() -> None:

@@ -10,6 +10,7 @@
 - [ ] Không có file > ~400 dòng (Python) / > ~200 dòng (React component) mà không có lý do
 - [ ] Không commit `.env`, `.venv`, `node_modules`, dữ liệu thật của user
 - [ ] Đã ghi vấn đề mới vào `docs/dev-notes/`
+- [ ] Sau mỗi lần test: đã ghi rõ những gì vừa test vào `docs/dev-notes/checks.md` và **đã xóa toàn bộ file tạm / DB test / ảnh chụp thử** trên ổ đĩa người dùng
 
 ## Trước khi bắt đầu Phase mới
 - [ ] Đọc `CLAUDE.md`, `docs/SPECIFICATION.md` (phần liên quan), toàn bộ `docs/dev-notes/`
@@ -50,3 +51,14 @@
 - Bản đồ do gemini-3.8-flash đọc: 1 nhóm 25 câu, 7 ràng buộc, 2 ô loại trừ. Soát mẫu thử 200: mâu thuẫn 168 → 0 (sửa 207, sinh lại 9), độ khớp nhóm 0,05 → 0,45; Alpha C10 0,838 → 0,878 (mục tiêu 0,85), C15 0,792 → 0,775 (mục tiêu 0,80). Phân loại câu tự luận đủ (0 câu chưa nhãn).
 - Gửi: 25/25 thành công, 0 lỗi, HTTPX, ~7 phút (lịch 6 phút, 1 luồng).
 - Soát lại đúng payload đã gửi bằng ResponseChecker: 0 phản hồi mâu thuẫn; người tiêu cực (không nhận diện, C10 1–3, giới thiệu 1/10) và tích cực (nhận diện rõ, C10 4–5) đều nhất quán; mọi "Dưới 18" là học sinh – sinh viên.
+
+## 2026-12-21 — Tổng duyệt QA v0.2.0 (Đợt 1 + Đợt 2: #1, #2, #3, #4, #5, #6, #7, #8, #9a)
+- **Stage A (Tự động & bảo mật):** Backend `ruff` sạch + **972/972 `pytest` passed**; Frontend `tsc` 0 lỗi + **76/76 `vitest` passed** + `vite build` sạch; Desktop **3/3 passed**; 0 file Python > 380 dòng; quét bảo mật `CLEAN_ZERO_LEAKS`.
+- **Stage B (Live E2E API + Google Form QA Suite + Export):**
+  - `QA-1 (#9a)`: Nâng cấp DB giả lập `v0.1.4` thiếu `email_config` → tự tạo đúng 1 file `.bak.*` trước `ALTER TABLE`, giữ nguyên 100% dữ liệu cũ.
+  - `QA-2 (#1/#2/#8)`: `POST /forms/parse` (1.03s) nhận đúng `email_collection=RESPONDER_INPUT`, `0 unsupported`, 3 validation (`NUMBER 18..60`, `CHECKBOX max 2`, `LENGTH min 5`), 3 hàng `CHECKBOX_GRID`, `DROPDOWN` rẽ nhánh, `DATE`, `TIME`.
+  - `QA-3 (#1/#2)`: Live `trial-submit` không cấu hình tay Tuổi & Checkbox → `200 OK`, tự sinh email hợp lệ và tuổi trong `18..60`.
+  - `QA-4 (#5/#6)`: Chiến dịch thật 6 phản hồi HTTPX kèm `avoid_night_hours=True` → **6/6 COMPLETED, 0 lỗi**; xuất Excel đủ **3 sheet** (`Dữ liệu`, `SPSS (mã số)`, `Codebook & Thống kê`) với 6 email không trùng; xuất SPSS `.sav` đọc ngược bằng `pyreadstat` đủ 6 dòng, 23 biến ASCII, nhãn tiếng Việt UTF-8 nguyên vẹn.
+  - `QA-5 (#1/#2/#8)`: `PlaywrightSubmitter` chạy thật đủ 2 nhánh Dropdown (`[0,1,2]` và `[0,2]`) → **2/2 SUCCESS (200)**.
+- **Stage C (UI thật trên Chromium — Laptop 15" `1440×780` & 14" `1280×650`):** Workspace (`EmailConfigCard`, `Xuất/Nhập cấu hình`, `Tránh gửi giờ khuya`), Campaign (`Xuất Excel`, `Xuất SPSS (.sav)`), Help (tìm kiếm tính năng mới) đều hiển thị chuẩn, **0 cuộn ngang, 0 lỗi JS**.
+- **Dọn dẹp:** Đã xóa toàn bộ file tạm & DB test trong `scratch/` và `%TEMP%`.
